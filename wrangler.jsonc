@@ -7,7 +7,9 @@
   "assets": {
     "not_found_handling": "none",
     "binding": "ASSETS",
-    "run_worker_first": ["/_vinext/static-cache/*"]
+    "run_worker_first": [
+      "/_vinext/static-cache/*"
+    ]
   },
   "vars": {
     "AUTH_TRUST_HOST": "true",
@@ -15,5 +17,8 @@
   },
   "observability": {
     "enabled": true
+  },
+  "ai": {
+    "binding": "BROKER_AI"
   }
 }
