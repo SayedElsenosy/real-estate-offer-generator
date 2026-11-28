@@ -1,4 +1,7 @@
 import Decimal from "decimal.js";
+import {verifyBrokerIdentity} from "@/lib/broker-oidc";
+import {sharedOwnerEmail} from "@/lib/shared-access";
+export const brokerPlanId=()=>process.env.BROKER_PAYMENT_PLAN_ID || "cmvrahsna000008jxdbj1ue3t";
 import {calculateSchedule,validIsoDate} from "@/lib/payment";
 import {isAvailable,type InventoryUnit} from "@/lib/sheets";
 import {readSharedOwner,readOfferPlans,readPublicProject} from "@/lib/public-data";
@@ -35,13 +38,11 @@ export function brokerDate(day:string){
  return new Date(day+"T12:00:00Z");
 }
 export async function brokerUser(req:Request){
- const secret=process.env.BROKER_API_TOKEN,email=process.env.BROKER_INVENTORY_EMAIL;
- if(!secret||secret.length<40||!email)return null;
  const received=req.headers.get("authorization")||"";
- if(received.length>256)return null;
- const a=await brokerHash(received),b=await brokerHash("Bearer "+secret);
- let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
- return diff===0?readSharedOwner(email):null;
+ if(!received.startsWith("Bearer ")||received.length>8192)return null;
+ if(!await verifyBrokerIdentity(received.slice(7)))return null;
+ const email=process.env.BROKER_INVENTORY_EMAIL||sharedOwnerEmail();
+ return email?readSharedOwner(email):null;
 }
 export async function brokerSnapshot(unit:InventoryUnit,plan:Plan,s:ReturnType<typeof brokerSchedule>){
  if(!isAvailable(unit.status)||!unit.code)throw Error("Unavailable");
@@ -62,7 +63,7 @@ export async function brokerSnapshot(unit:InventoryUnit,plan:Plan,s:ReturnType<t
  return {project:"cairo-plaza",code:unit.code,revision,floor,type,area:area.toNumber(),pricePerMeterMinor:minor(rate),totalMinor:minor(total),outdoorArea:outArea.gt(0)?outArea.toNumber():null,outdoorPricePerMeterMinor:outArea.gt(0)?minor(outRate):null,plan:{id:plan.id,payments}};
 }
 export async function brokerInventory(userId:string,date:Date){
- const planId=process.env.BROKER_PAYMENT_PLAN_ID;
+ const planId=brokerPlanId();
  if(!planId)throw Error("Payment plan not configured");
  const [project,plans]=await Promise.all([readPublicProject("cairo-plaza"),readOfferPlans("cairo-plaza",[planId])]);
  if(!project?.spreadsheetId||plans.length!==1)throw Error("Inventory unavailable");

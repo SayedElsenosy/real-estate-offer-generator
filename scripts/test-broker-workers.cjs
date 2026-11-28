@@ -10,7 +10,7 @@ function load(path){
  if(cache.has(path))return cache.get(path).exports;
  const m={exports:{}};cache.set(path,m);
  const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
- const local=id=>id==='@/lib/sheets'?{isAvailable:s=>s==='Available'}:id==='@/lib/public-data'?{readSharedOwner:async()=>{ownerReads++;return {id:'fixture-user'}},readOfferPlans:async()=>[plan],readPublicProject:async()=>({spreadsheetId:'fixture',sheetRange:'Sheet1',name:'Cairo Plaza'})}:id==='@/lib/inventory-cache'?{getRecentInventory:async()=>({units:[unit,{...unit,code:'UNAVAILABLE',status:'Reserved'}]})}:id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):require(id);
+ const local=id=>id==='@/lib/broker-oidc'?{verifyBrokerIdentity:async token=>token==='fixture-verified'}:id==='@/lib/shared-access'?{sharedOwnerEmail:()=> 'fixture@example.invalid'}:id==='@/lib/sheets'?{isAvailable:s=>s==='Available'}:id==='@/lib/public-data'?{readSharedOwner:async()=>{ownerReads++;return {id:'fixture-user'}},readOfferPlans:async()=>[plan],readPublicProject:async()=>({spreadsheetId:'fixture',sheetRange:'Sheet1',name:'Cairo Plaza'})}:id==='@/lib/inventory-cache'?{getRecentInventory:async()=>({units:[unit,{...unit,code:'UNAVAILABLE',status:'Reserved'}]})}:id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):require(id);
  new Function('require','module','exports',code)(local,m,m.exports);
  return m.exports;
 }
@@ -23,9 +23,9 @@ function load(path){
  assert.equal(await b.brokerHash(snap),createHash('sha256').update(JSON.stringify(snap)).digest('hex'));
  await assert.rejects(b.brokerSnapshot({...unit,status:'Reserved'},plan,schedule));
  await assert.rejects(b.brokerSnapshot({...unit,sourceCells:['200','30','33.333333333333']},plan,schedule));
- process.env.BROKER_API_TOKEN='fixture-'+ 'x'.repeat(45);process.env.BROKER_INVENTORY_EMAIL='fixture@example.invalid';process.env.BROKER_PAYMENT_PLAN_ID=plan.id;
+ process.env.BROKER_INVENTORY_EMAIL='fixture@example.invalid';process.env.BROKER_PAYMENT_PLAN_ID=plan.id;
  assert.equal(await b.brokerUser(new Request('https://example.invalid',{headers:{Authorization:'Bearer bad'}})),null);assert.equal(ownerReads,0);
- assert.equal((await b.brokerUser(new Request('https://example.invalid',{headers:{Authorization:'Bearer '+process.env.BROKER_API_TOKEN}}))).id,'fixture-user');
+ assert.equal((await b.brokerUser(new Request('https://example.invalid',{headers:{Authorization:'Bearer fixture-verified'}}))).id,'fixture-user');
  const inv=await b.brokerInventory('fixture-user',date);assert.equal(inv.length,1);assert.equal(inv[0].status,'AVAILABLE');assert.equal(inv[0].revision,snap.revision);
  console.log('PASS: scoped authorization, original schedule, rate reconciliation, undated maintenance, canonical hash and availability filtering');
 })().catch(e=>{console.error(e);process.exitCode=1});
