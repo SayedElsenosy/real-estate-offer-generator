@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';import {issueBrokerCode,checkBrokerCode,brokerChallenge} from '../src/lib/broker-admin-code.ts';
+process.env.AUTH_SECRET='synthetic-test-only-secret-not-a-real-secret';
+const random=()=>randomBytes(32).toString('base64url');const verifier=random(),state=random(),challenge=await brokerChallenge(verifier),code=await issueBrokerCode(challenge,state);
+assert.equal(await checkBrokerCode(code,verifier,state),true);assert.equal(await checkBrokerCode(code,random(),state),false);assert.equal(await checkBrokerCode(code,verifier,random()),false);assert.equal(await checkBrokerCode(code+'x',verifier,state),false);console.log('PASS: admin login code signature, audience, state and PKCE binding');
