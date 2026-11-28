@@ -4,7 +4,7 @@ import { readPublicProject, readOfferPlans } from "@/lib/public-data";
 import { currentUser } from "@/lib/guards";
 import { isAvailable } from "@/lib/sheets";
 import { getRecentInventory } from "@/lib/inventory-cache";
-import {brokerDate,brokerSnapshot,brokerHash,brokerSchedule,brokerPlanId} from "@/lib/broker-service";
+import {brokerDate,brokerSnapshot,brokerHash,brokerSchedule,eligibleBrokerPlan} from "@/lib/broker-service";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
 import { getCairoOfferLocation } from "@/lib/cairo-offer-location";
 import { getNasaOfferLocation } from "@/lib/nasa-offer-location";
@@ -36,7 +36,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { projectId, unitCode, unitFloor, planIds, language } = inputSchema.parse(await req.json());
-    if(broker && (projectId!==CAIRO_PLAZA_PROJECT_ID || planIds.length!==1 || planIds[0]!==brokerPlanId() || language!=="ar"))return NextResponse.json({error:"Invalid broker scope"},{status:403});
+    if(broker && (projectId!==CAIRO_PLAZA_PROJECT_ID || planIds.length!==1 || language!=="ar"))return NextResponse.json({error:"Invalid broker scope"},{status:403});
     const project = await readPublicProject(projectId, unitFloor);
     if (!project?.spreadsheetId) return NextResponse.json({ error: "Project inventory is not connected" }, { status: 409 });
     const { units } = await getRecentInventory(user.id, project.spreadsheetId, project.sheetRange, project.name, true);
@@ -50,7 +50,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const uniquePlanIds = [...new Set(planIds)];
     if (uniquePlanIds.length !== planIds.length) return NextResponse.json({ error: "Duplicate plan selection" }, { status: 400 });
     const plans = await readOfferPlans(projectId, uniquePlanIds);
-    if (plans.length !== uniquePlanIds.length) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
+    if (plans.length !== uniquePlanIds.length || (broker && !eligibleBrokerPlan(plans[0]))) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
     const date = broker ? brokerDate(broker.day) : new Date();
     const brokerScheduleResult = broker ? brokerSchedule(unit,plans[0],date) : null;
     const schedules = brokerScheduleResult ? [brokerScheduleResult] : plans.map(plan => projectId==="vida" && isVidaWorkbookPlanId(plan.id)
