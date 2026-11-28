@@ -8,6 +8,7 @@ export type InventoryUnit = {
   floor: string;
   status: string;
   project: string;
+  brokerDetails?: { type: string; rate: string; outdoorArea: string; outdoorRate: string };
 };
 
 export function isAvailable(status: string): boolean {
@@ -103,11 +104,11 @@ function getColumns(projectName: string, headers: string[]): Record<ColumnKey, n
   return columns;
 }
 export async function getLiveInventory(
-  userId: string, spreadsheetId: string, range: string, projectName: string
+  userId: string, spreadsheetId: string, range: string, projectName: string, includeBrokerDetails = false
 ): Promise<InventoryUnit[]> {
   const token = await accessToken(userId);
   if (projectName.toLowerCase().replace(/\s+/g, "-") === "cairo-plaza") {
-    return getExcelInventory(token, spreadsheetId, range, projectName);
+    return getExcelInventory(token, spreadsheetId, range, projectName, includeBrokerDetails);
   }
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" +
     encodeURIComponent(spreadsheetId) + "/values/" + encodeURIComponent(range);
