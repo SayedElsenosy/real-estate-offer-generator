@@ -1,0 +1,23 @@
+name: Broker Workers check
+on:
+  push:
+    branches: [broker-api-workers]
+  pull_request:
+    branches: [cloudflare-workers-migration]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: node scripts/test-broker-workers.cjs
+      - run: node --experimental-strip-types scripts/test-nasa-payment-plans.mjs && node --experimental-strip-types scripts/test-payment-schedule.mjs && node scripts/test-nasa-integration.mjs && node --experimental-strip-types scripts/test-offer-money.mjs && node scripts/test-arabic-pdf.mjs && node scripts/test-cairo-all-polygons.mjs && node scripts/test-admin-defaults.mjs
+      - run: npm run build:cloudflare

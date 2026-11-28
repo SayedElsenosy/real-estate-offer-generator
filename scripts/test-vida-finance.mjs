@@ -42,7 +42,7 @@ for(const p of [eight,six]){
  assert.ok(p.rows.every(x=>x.amount.includes(".") && x.amount.split(".")[1]?.length===2 && Number.isFinite(Number(x.amount))),"All amounts are two-decimal EGP");
  assert.equal(p.rows.filter(x=>x.type==="MAINTENANCE").length,1);
 }
-const server=readFileSync("src/app/api/offers/route.ts","utf8");
+const server=readFileSync("src/lib/issue-offer.ts","utf8");
 const ui=readFileSync("src/components/Studio.tsx","utf8");
 const read=readFileSync("src/lib/public-data.ts","utf8");
 assert.match(server,/calculateVidaWorkbookSchedule\(unit.price,plan.id,date\)/);
