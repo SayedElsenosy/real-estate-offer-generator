@@ -52,10 +52,11 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const plans = await readOfferPlans(projectId, uniquePlanIds);
     if (plans.length !== uniquePlanIds.length) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
     const date = broker ? brokerDate(broker.day) : new Date();
-    const schedules = plans.map(plan => projectId==="vida" && isVidaWorkbookPlanId(plan.id)
+    const brokerScheduleResult = broker ? brokerSchedule(unit,plans[0],date) : null;
+    const schedules = brokerScheduleResult ? [brokerScheduleResult] : plans.map(plan => projectId==="vida" && isVidaWorkbookPlanId(plan.id)
       ? calculateVidaWorkbookSchedule(unit.price,plan.id,date)
       : brokerSchedule(unit,plan,date));
-    if(broker && await brokerHash(await brokerSnapshot(unit,plans[0],schedules[0]))!==broker.hash)
+    if(broker && (!brokerScheduleResult || await brokerHash(await brokerSnapshot(unit,plans[0],brokerScheduleResult))!==broker.hash))
       return NextResponse.json({error:"Offer changed or unavailable"},{status:409});
     const match = project.floorPlans.find(f => f.floor === unit.floor && f.reviewStatus === "APPROVED" &&
       (projectId !== CAIRO_PLAZA_PROJECT_ID || hasAuthoritativeCairoDwgSource(f)));
