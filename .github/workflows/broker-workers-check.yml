@@ -1,7 +1,7 @@
 name: Broker Workers check
 on:
   push:
-    branches: [broker-api-workers, broker-oidc-integration, broker-admin-login]
+    branches: [broker-api-workers, broker-oidc-integration, broker-admin-login, broker-plan-selection]
   pull_request:
     branches: [cloudflare-workers-migration]
 permissions:

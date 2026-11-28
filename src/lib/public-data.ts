@@ -39,3 +39,5 @@ export async function readGoogleAccount(userId: string) {
 export async function saveGoogleAccessToken(id: string, token: string, expires: number) {
   await query('UPDATE "Account" SET access_token = $2, expires_at = $3 WHERE id = $1', [id, token, expires]);
 }
+
+export async function readBrokerPlans(){return query<PaymentPlan>('SELECT * FROM "PaymentPlan" WHERE "projectId"=$1 ORDER BY "createdAt",id',["cairo-plaza"]);}
