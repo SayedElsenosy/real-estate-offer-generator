@@ -1,7 +1,7 @@
 name: Broker Workers check
 on:
   push:
-    branches: [broker-api-workers]
+    branches: [broker-api-workers, broker-oidc-integration]
   pull_request:
     branches: [cloudflare-workers-migration]
 permissions:
@@ -19,5 +19,6 @@ jobs:
       - run: npx prisma generate
       - run: npm run typecheck
       - run: node scripts/test-broker-workers.cjs
+      - run: node --experimental-strip-types scripts/test-broker-oidc.mjs
       - run: node --experimental-strip-types scripts/test-nasa-payment-plans.mjs && node --experimental-strip-types scripts/test-payment-schedule.mjs && node scripts/test-nasa-integration.mjs && node --experimental-strip-types scripts/test-offer-money.mjs && node scripts/test-arabic-pdf.mjs && node scripts/test-cairo-all-polygons.mjs && node scripts/test-admin-defaults.mjs
       - run: npm run build:cloudflare
