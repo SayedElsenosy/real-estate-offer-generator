@@ -1,6 +1,5 @@
 import React from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
-import type { db } from "@/lib/db";
 import { isAvailable, type InventoryUnit } from "@/lib/sheets";
 import { calculateSchedule } from "@/lib/payment";
 import { unitKey } from "@/lib/unit-code";
@@ -15,7 +14,7 @@ function trustedLogo(url: string | null): string | null {
     return parsed.protocol === "https:" && allowed.includes(parsed.hostname.toLowerCase()) ? url : null;
   } catch { return null; }
 }
-type ProjectWithFloors = NonNullable<Awaited<ReturnType<ReturnType<typeof db>["project"]["findUnique"]>>> & { floorPlans: {floor:string|null;reviewStatus:string;sourceFileSha256:string|null;shapes:unknown;viewBox:string;backgroundData:string|null}[] };
+type ProjectWithFloors = { id:string; name:string; companyName:string; logoUrl:string|null; floorPlans: {floor:string|null;reviewStatus:string;sourceFileSha256:string|null;shapes:unknown;viewBox:string;backgroundData:string|null}[] };
 type Plan = {name:string;downPaymentPct:{toString():string};months:number;maintenancePct:{toString():string};startOffsetMonths:number;installmentIntervalMonths:number;deliveryDate:string|null;deliveryCollectionEnabled:boolean;deliveryCollectionPct:{toString():string}};
 export function schedulesFor(unit:InventoryUnit,plans:Plan[],date:Date) {
  return plans.map(plan => calculateSchedule(unit.price, {

@@ -11,7 +11,7 @@ const floor = { floor: '0', reviewStatus: 'DRAFT', viewBox: '0 0 100 100', backg
   shapes: [{ unitCode: 'D/GR/SH/23', d: 'M 0 0 L 10 0 L 10 10 L 0 10 Z' }] };
 const plan = { id: 'plan', name: 'Test terms', downPaymentPct: '10', months: 3, maintenancePct: '5', startOffsetMonths: 1, deliveryDate: null, deliveryCollectionEnabled: false, deliveryCollectionPct: '0' };
 const project = { id: 'cairo-plaza', name: 'Cairo Plaza', companyName: 'Offer Atelier TEST', spreadsheetId: 'test-only', sheetRange: 'Sheet1!A:M', logoUrl: null, floorPlans: [floor] };
-const database = { project: { findUnique: async () => project }, paymentPlan: { findMany: async () => [plan] }, offer: { create: async value => { writes.push(value.data); return value.data; } } };
+const database = { user: { findUnique: async () => ({id:'test-user'}) }, project: { findUnique: async () => project }, paymentPlan: { findMany: async () => [plan], findFirst: async () => plan }, offer: { create: async value => { writes.push(value.data); return value.data; } } };
 const cache = new Map();
 function load(relative) {
   const filename = path.resolve(__dirname, '..', relative);
@@ -67,9 +67,34 @@ async function main() {
   units = [fixture]; assert.equal((await POST(request({ planIds: ['plan','plan'] }))).status, 400);
   user = null; assert.equal((await POST(request())).status, 401); user = { id: 'test-user' };
   floor.reviewStatus = 'APPROVED';
+  assert.equal((await POST(request())).status, 200); assert.equal(captured.at(-1).floor, null, 'Wrong architectural source rejected');
+  floor.sourceFileSha256 = load('src/lib/cairo-architectural-source.ts').CAIRO_PLAZA_SOURCE_SHA256;
   assert.equal((await POST(request())).status, 200); assert.equal(captured.at(-1).floor.shapes[0].status, 'AVAILABLE');
   assert.equal(writes.length, 0);
   assert.equal((await load('src/app/api/offers/route.ts').GET()).status, 410);
+  const broker = load('src/lib/broker-service.ts');
+  const brokerInventory = load('src/app/api/broker/v1/inventory/route.ts');
+  const brokerOffer = load('src/app/api/broker/v1/offer/route.ts');
+  const day = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const secret = 'synthetic-test-only-'+'a'.repeat(40);
+  process.env.BROKER_API_TOKEN = secret; process.env.BROKER_INVENTORY_EMAIL = 'test@example.invalid'; process.env.BROKER_PAYMENT_PLAN_ID = 'plan';
+  const headers={Authorization:'Bearer '+secret};
+  const uri='http://localhost/api/broker/v1/inventory?date='+day;
+  units=[{...fixture,price:'7000000',brokerDetails:{type:'Retail',rate:'200',outdoorArea:'0',outdoorRate:'0'}}];
+  assert.equal((await brokerInventory.GET(new Request(uri))).status,401);
+  const inventoryResponse=await brokerInventory.GET(new Request(uri,{headers}));
+  assert.equal(inventoryResponse.status,200);
+  const [snapshot]=(await inventoryResponse.json()).units;
+  assert.equal(snapshot.pricePerMeterMinor,20000000);
+  const {status,...canonical}=snapshot;
+  const payload={date:day,code:snapshot.code,floor:snapshot.floor,planId:snapshot.plan.id,snapshotHash:broker.sha(canonical)};
+  const send=(body)=>brokerOffer.POST(new Request('http://localhost/api/broker/v1/offer',{method:'POST',headers,body:JSON.stringify(body)}));
+  const valid=await send(payload);
+  assert.equal(valid.status,200); assert.equal(valid.headers.get('x-offer-snapshot-sha256'),payload.snapshotHash);
+  assert.equal(Buffer.from(await valid.arrayBuffer()).subarray(0,4).toString(),'%PDF');
+  assert.equal(captured.at(-1).schedules[0].totalPrice,'7000000.00');
+  units=[{...units[0],status:'Reserved'}]; assert.equal((await send(payload)).status,409);
+  console.log('PASS: broker token, exact source snapshot, original PDF, stale stock rejection');
   console.log('PASS: exact identity, SR/SH separation, punctuation preservation, case normalization, payment and delivery reconciliation, month-end dates, real PDF rendering, DRAFT exclusion, stock price/status preservation, reserved/wrong-floor/wrong-type/ambiguous/duplicate-plan/unauthenticated rejection, APPROVED control, no offer history or DB writes.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
