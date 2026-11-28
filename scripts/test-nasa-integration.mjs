@@ -7,7 +7,7 @@ const page=read("components/ArchitecturalPlan.tsx");
 const pdf=read("lib/workers-pdf.ts");
 const ar=read("lib/arabic-pdf.ts");
 const api=read("app/api/nasa-plan/route.ts");
-const offer=read("app/api/offers/route.ts");
+const offer=read("lib/issue-offer.ts");
 const counts=[198,74,106,80,80,80,50];
 assert.equal(counts.reduce((a,b)=>a+b,0),668);
 for(const floor of ["-1","0","1","2","3","4","5"]){
