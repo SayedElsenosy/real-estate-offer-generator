@@ -1,0 +1,18 @@
+import {env} from "cloudflare:workers";
+import {verifyBrokerIdentity} from "@/lib/broker-oidc";
+import {parseBrokerCopy} from "@/lib/broker-ai-copy";
+export const dynamic="force-dynamic";
+export async function POST(req:Request){
+ const headers={"Cache-Control":"private, no-store"};
+ const auth=req.headers.get("authorization")||"";
+ if(!auth.startsWith("Bearer ")||!await verifyBrokerIdentity(auth.slice(7)))return Response.json({ok:false},{status:401,headers});
+ try{
+ const {date,category}=await req.json();
+ if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!["shop","showroom","office","restaurant","clinic"].includes(category))return Response.json({ok:false},{status:400,headers});
+ if(!env.BROKER_AI)return Response.json({ok:false},{status:503,headers});
+ const result=await env.BROKER_AI.run("@cf/meta/llama-3.1-8b-instruct-fp8",{
+ messages:[{role:"system",content:"اكتب مقدمة وخاتمة قصيرتين باللغة العربية المصرية، مهذبتين وموجهتين لشركاء التسويق العقاري لمراجعة ملخص إتاحات مشروع كايرو بلازا. لا تذكر أي رقم أو سعر أو ادعاء أو خصم أو موقع أو وعد أو ميزة أو رابط أو دعوة ملحة. لا تخترع معلومات. أعد JSON فقط بمفتاحي opening وclosing، كل قيمة جملة واحدة."},{role:"user",content:"التاريخ "+date+"، نوع الوحدة "+category+". اكتب تحية متجددة ودعوة للاستفسار فقط."}],max_tokens:160,temperature:0.7,response_format:{type:"json_object"}});
+ const copy=parseBrokerCopy(result);
+ return Response.json(copy?{ok:true,...copy}:{ok:false},{status:copy?200:422,headers});
+ }catch{return Response.json({ok:false},{status:503,headers});}
+}
