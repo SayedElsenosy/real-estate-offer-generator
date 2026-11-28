@@ -1,6 +1,7 @@
 const forbidden=/[\p{N}\p{Cf}\p{Cc}]|https?:|www\.|@|خصم|ضمان|مضمون|أرخص|ارخص|أعلى|اعلى|عائد|أرباح|ارباح|حجز فوري|الأخير|الاخير|نفاد|لفترة محدودة|سعر ثابت|بدون مقدم|مجاني|\bEGP\b/iu;
 export function parseBrokerCopy(result:unknown){
- const response=(result as {response?:unknown})?.response;
+ const r=result as {response?:unknown;choices?:Array<{finish_reason?:string;message?:{content?:unknown}}>};
+ const response=Array.isArray(r?.choices)&&r.choices.length===1&&r.choices[0].finish_reason==='stop'?r.choices[0].message?.content:r?.response;
  let data:unknown;
  try{data=typeof response==="string"?JSON.parse(response):response;}catch{return null;}
  if(!data||typeof data!=="object")return null;
