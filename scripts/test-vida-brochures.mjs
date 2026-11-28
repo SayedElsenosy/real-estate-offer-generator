@@ -50,7 +50,7 @@ assert.equal(getVidaBrochureLocation({...ph3,project:"Nasa"}),null,
  "Only Vida is eligible for the brochure images");
 const ui=readFileSync("src/components/VidaInteractiveMap.tsx","utf8");
 const studio=readFileSync("src/components/Studio.tsx","utf8");
-const offer=readFileSync("src/app/api/offers/route.ts","utf8");
+const offer=readFileSync("src/lib/issue-offer.ts","utf8");
 const english=readFileSync("src/lib/workers-pdf.ts","utf8");
 const arabic=readFileSync("src/lib/arabic-pdf.ts","utf8");
 const art=readFileSync("src/app/api/vida/artwork/route.ts","utf8");

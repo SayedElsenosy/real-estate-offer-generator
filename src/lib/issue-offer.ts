@@ -4,7 +4,6 @@ import { readPublicProject, readOfferPlans } from "@/lib/public-data";
 import { currentUser } from "@/lib/guards";
 import { isAvailable } from "@/lib/sheets";
 import { getRecentInventory } from "@/lib/inventory-cache";
-import { calculateSchedule } from "@/lib/payment";
 import {brokerDate,brokerSnapshot,brokerHash,brokerSchedule} from "@/lib/broker-service";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
 import { getCairoOfferLocation } from "@/lib/cairo-offer-location";
@@ -53,19 +52,9 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const plans = await readOfferPlans(projectId, uniquePlanIds);
     if (plans.length !== uniquePlanIds.length) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
     const date = broker ? brokerDate(broker.day) : new Date();
-    const schedules = plans.map(plan => broker ? brokerSchedule(unit,plan,date) : projectId==="vida" && isVidaWorkbookPlanId(plan.id)
+    const schedules = plans.map(plan => projectId==="vida" && isVidaWorkbookPlanId(plan.id)
       ? calculateVidaWorkbookSchedule(unit.price,plan.id,date)
-      : calculateSchedule(unit.price, {
-      name: plan.name, downPaymentPct: plan.downPaymentPct.toString(), months: plan.months,
-      maintenancePct: plan.maintenancePct.toString(), startOffsetMonths: plan.startOffsetMonths,
-      installmentIntervalMonths: plan.installmentIntervalMonths===3?3:1,
-      discountPct:plan.discountPct.toString(),secondDownPaymentPct:plan.secondDownPaymentPct.toString(),
-      secondDownOffsetMonths:plan.secondDownOffsetMonths,quarterlyEndAtTerm:plan.quarterlyEndAtTerm,
-      ordinaryInstallmentRebate:plan.ordinaryInstallmentRebate.toString(),
-      deliveryMonths: plan.deliveryMonths ?? undefined,
-      deliveryCollectionEnabled: plan.deliveryCollectionEnabled,
-      deliveryCollectionPct: plan.deliveryCollectionPct.toString()
-    }, date));
+      : brokerSchedule(unit,plan,date));
     if(broker && await brokerHash(await brokerSnapshot(unit,plans[0],schedules[0]))!==broker.hash)
       return NextResponse.json({error:"Offer changed or unavailable"},{status:409});
     const match = project.floorPlans.find(f => f.floor === unit.floor && f.reviewStatus === "APPROVED" &&

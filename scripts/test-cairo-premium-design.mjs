@@ -5,7 +5,7 @@ const template=read("lib/cairo-premium-pdf.ts");
 const photos=read("lib/cairo-premium-assets.ts");
 const english=read("lib/workers-pdf.ts");
 const arabic=read("lib/arabic-pdf.ts");
-const server=read("app/api/offers/route.ts");
+const server=read("lib/issue-offer.ts");
 const payment=read("lib/payment.ts");
 assert.match(template,/export async function addCairoPremiumPrelude/);
 assert.match(template,/function cover\(/);

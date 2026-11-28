@@ -38,7 +38,7 @@ const studio=read("components/Studio.tsx");
 const english=read("lib/workers-pdf.ts");
 const arabic=read("lib/arabic-pdf.ts");
 const excel=read("lib/excel-inventory.ts");
-const api=read("app/api/offers/route.ts");
+const api=read("lib/issue-offer.ts");
 assert.match(studio,/availableFloors/);
 assert.match(studio,/setMinArea/);
 assert.match(studio,/setMaxArea/);
