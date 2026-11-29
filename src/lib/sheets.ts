@@ -47,9 +47,6 @@ async function accessToken(userId: string): Promise<string> {
 function normalize(value: string): string {
   return String(value).normalize("NFKC").toLowerCase().replace(/[\s_\-().\n/]/g, "");
 }
-function findColumn(headers: string[], names: string[]): number {
-  return headers.findIndex(header => names.includes(normalize(header)));
-}
 type ColumnKey = "code" | "price" | "area" | "floor" | "status";
 type Layout = { columns: Record<ColumnKey, number>; expected: Partial<Record<ColumnKey, string[]>> };
 const layoutByProject: Record<string, Layout> = {
@@ -84,21 +81,14 @@ const defaultColumnNames: Record<ColumnKey, string[]> = {
 function getColumns(projectName: string, headers: string[]): Record<ColumnKey, number> {
   const normalizedName = projectName.toLowerCase().replace(/\s+/g, "-");
   const layout = layoutByProject[normalizedName];
-  if (layout) {
-    for (const key of Object.keys(layout.columns) as ColumnKey[]) {
-      const actual = normalize(headers[layout.columns[key]] || "");
-      if (!layout.expected[key]?.includes(actual))
-        throw new Error(
-          "Inventory column layout for " + projectName + " changed at " + key +
-          ". Expected a compatible " + key + " column but got " +
-          (headers[layout.columns[key]] || "(empty)") + ". No price was guessed."
-        );
-    }
-    return layout.columns;
-  }
   const columns = {} as Record<ColumnKey, number>;
   for (const key of Object.keys(defaultColumnNames) as ColumnKey[]) {
-    columns[key] = findColumn(headers, defaultColumnNames[key]);
+    const preferred = layout?.expected[key] || [];
+    const exact = headers.map((h, i) => preferred.includes(normalize(h)) ? i : -1).filter(i => i >= 0);
+    const aliases = headers.map((h, i) => defaultColumnNames[key].includes(normalize(h)) ? i : -1).filter(i => i >= 0);
+    const matches = exact.length ? exact : aliases;
+    if (matches.length > 1) throw new Error("Ambiguous inventory header for " + key + ". No price was guessed.");
+    columns[key] = matches[0] ?? -1;
   }
   return columns;
 }
@@ -125,11 +115,11 @@ export async function getLiveInventory(
   }
   const result = await response.json() as { values?: (string | number)[][] };
   const [headersRaw, ...rows] = result.values || [];
-  if (!headersRaw) return [];
+  if (!headersRaw || !rows.some(row => row.some(cell => String(cell ?? "").trim()))) return [];
   const headers = headersRaw.map(String);
   const columns = getColumns(projectName, headers);
-  if (columns.code < 0 || columns.price < 0 || columns.status < 0)
-    throw new Error("Sheet must include Unit Code, Total Price and Status columns.");
+  if (Object.values(columns).some(index => index < 0))
+    throw new Error("Sheet must include Unit Code, Total Price, Area, Floor and Status columns.");
   const unique = new Map<string, InventoryUnit>();
   for (const row of rows) {
     const cell = (column: number): string =>
@@ -141,7 +131,9 @@ export async function getLiveInventory(
     if (!Number.isFinite(priceValue) || priceValue <= 0) continue;
     const status = cell(columns.status);
     if (!status) continue;
-    unique.set(code, {
+    const identity = JSON.stringify([code, cell(columns.floor)]);
+    if (unique.has(identity)) throw new Error("Duplicate inventory unit and floor: " + code);
+    unique.set(identity, {
       code, price: rawPrice, area: cell(columns.area), floor: cell(columns.floor),
       status, project: projectName
     });
