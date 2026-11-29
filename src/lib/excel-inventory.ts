@@ -75,6 +75,11 @@ export async function getExcelInventory(
   if (!sheet)
     throw new Error("The Excel workbook does not contain the configured tab: " + tab);
 
+  let hasData = false;
+  sheet.eachRow((row, number) => {
+    if (number > 1) row.eachCell(cell => { if (String(cell.text || "").trim()) hasData = true; });
+  });
+  if (!hasData) return [];
   const headings = sheet.getRow(1);
   const columnNamed = (label: string | string[]): number => {
     const aliases = (Array.isArray(label) ? label : [label]).map(normalize);
