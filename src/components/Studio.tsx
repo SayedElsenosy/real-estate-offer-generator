@@ -22,9 +22,9 @@ function nicePrice(value: string) {
   const x = Number(value.replace(/[,\s]/g, ""));
   return Number.isFinite(x) && x > 0 ? x.toLocaleString("en-EG") + " EGP" : value || "—";
 }
-export default function Studio({ projects, email }: { projects: Project[]; email: string }) {
+export default function Studio({ projects, email, initialProjectId }: { projects: Project[]; email: string; initialProjectId?: string }) {
   const { tr } = useLanguage();
-  const [projectId, setProjectId] = useState(projects.find(p=>p.id==="cairo-plaza")?.id || projects[0]?.id || "");
+  const [projectId, setProjectId] = useState(initialProjectId || projects.find(p=>p.id==="cairo-plaza")?.id || projects[0]?.id || "");
   const {units,loading,refreshing,error,refresh,lastReadAt} = useLiveInventory(projectId);
   const [floorNumber, setFloorNumber] = useState("");
   const [selected, setSelected] = useState("");
@@ -141,6 +141,7 @@ export default function Studio({ projects, email }: { projects: Project[]; email
   }
   const toggle = (id: string, checked: boolean) => setChosenPlans(ids => checked ? [...ids, id] : ids.filter(x => x !== id));
   return <div className="shell"><Sidebar active="studio" email={email} shared={email==="Private link access"} /><main className="main">
+    <a className="workspace-back" href="/studio">{tr("Overview")} <span aria-hidden="true">↗</span></a>
     <header className="header-line"><div><div className="eyebrow">{tr("OFFER STUDIO / LIVE INVENTORY")}</div><h1>{tr("Build a property offer")}</h1><p className="muted">{tr("Pick a project, inspect a unit and include one or more financial scenarios.")}</p></div>
       <div style={{ minWidth: 230 }}><label className="fieldlabel">{tr("ACTIVE PROJECT")}
         <select className="field" value={projectId} onChange={e => {setProjectId(e.target.value);setSelected("");setFloorNumber("");setChosenPlans([]);clearInventoryFilters();}}>
