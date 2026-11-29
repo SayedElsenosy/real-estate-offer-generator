@@ -5,10 +5,11 @@ import { useLanguage } from "@/components/LanguageProvider";
 export function Sidebar({ email, active, shared = false }: { email?: string | null; shared?: boolean; active: "home" | "studio" | "plans" | "admin" }) {
   const {language,setLanguage,tr}=useLanguage();
   const items = [{ href: shared ? "/shared" : "/", text: "Overview", key: "home" }, { href: "/studio", text: "Offer Studio", key: "studio" }, { href: "/plans", text: "Interactive Plans", key: "plans" }, { href: "/admin", text: "Workspace Settings", key: "admin" }] as const;
+  const paths = {home:"M3 10L12 3L21 10V21H15V14H9V21H3Z",studio:"M5 3H15L19 7V21H5ZM14 3V8H19M8 12H16M8 16H16",plans:"M3 5L9 3L15 5L21 3V19L15 21L9 19L3 21ZM9 3V19M15 5V21",admin:"M12 3V6M12 18V21M3 12H6M18 12H21M5.6 5.6L7.8 7.8M16.2 16.2L18.4 18.4M5.6 18.4L7.8 16.2M16.2 7.8L18.4 5.6M16 12A4 4 0 1 1 8 12A4 4 0 0 1 16 12Z"};
   return <aside className="sidebar">
     <Link href={shared ? "/shared" : "/"} className="brand" dir="ltr">OFFER <em>ATELIER</em></Link>
     <div className="side-cap">{tr("REAL ESTATE PROPOSALS")}</div>
-    <nav className="menu">{items.filter(item => !shared || item.key !== "admin").map(item => <Link key={item.key} href={item.href} className={active === item.key ? "active" : ""}>{tr(item.text)}</Link>)}</nav>
+    <nav className="menu">{items.filter(item => !shared || item.key !== "admin").map(item => <Link key={item.key} href={item.href} style={{display:"flex",alignItems:"center",gap:10}} aria-current={active===item.key?"page":undefined} className={active === item.key ? "active" : ""}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d={paths[item.key]}/></svg><span>{tr(item.text)}</span></Link>)}</nav>
     <button type="button" className="lang-toggle" aria-label={language==="ar"?"Switch to English":"التحويل إلى العربية"} onClick={()=>setLanguage(language==="ar"?"en":"ar")}>
       <span>🌐</span> {language==="ar"?"English":"العربية"}
     </button>
