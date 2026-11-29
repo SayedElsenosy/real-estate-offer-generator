@@ -14,12 +14,12 @@ const RETRY_DELAYS_MS = [0, 400, 1200] as const;
 
 // Retry only transient Worker failures. Never retry unauthorized access,
 // cache personal project data publicly or expose OAuth/Drive credentials.
-export default function StudioBootstrap() {
+export default function StudioBootstrap({ landingOnly = false }: { landingOnly?: boolean } = {}) {
   const router = useRouter();
   const { language } = useLanguage();
   const [retryKey, setRetryKey] = useState(0);
   const [requestedId, setRequestedId] = useState<string | null>(null);
-  useEffect(() => { setRequestedId(new URLSearchParams(window.location.search).get("projectId") || ""); }, []);
+  useEffect(() => { setRequestedId(landingOnly ? "" : new URLSearchParams(window.location.search).get("projectId") || ""); }, [landingOnly]);
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [error, setError] = useState("");
 

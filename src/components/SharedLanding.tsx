@@ -54,5 +54,5 @@ export default function SharedLanding() {
     </main>;
   }
 
-  return <StudioBootstrap />;
+  return <StudioBootstrap landingOnly />;
 }
