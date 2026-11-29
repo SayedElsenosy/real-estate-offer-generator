@@ -92,6 +92,7 @@ export async function getExcelInventory(
     throw new Error("Google Drive did not return a valid supported XLSX file.");
 
   const rows = await readXlsxRows(bytes, tab);
+  if (!rows.slice(1).some(row => row.some(cell => String(cell ?? "").trim()))) return [];
   const headings = rows[0] || [];
   const columnNamed = (label: string | string[]): number => {
     const aliases = (Array.isArray(label) ? label : [label]).map(normalize);
