@@ -27,11 +27,12 @@ export default function Studio({ projects, email }: { projects: Project[]; email
   const [selected, setSelected] = useState("");
   const [chosenPlans, setChosenPlans] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [inventoryStale, setInventoryStale] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const project = projects.find(p => p.id === projectId);
-  const unit = units.find(value => value.code === selected && value.floor === floorNumber);
+  const unit = units.find(value => value.code === selected && value.floor === floorNumber && isAvailable(value.status));
   const floor = floors.find(f => f.floor === (unit?.floor ?? floorNumber)) || floors[0];
   const vb = floor?.viewBox?.trim().split(/\s+/).map(Number) || [0,0,1000,700];
   const visibleUnits = useMemo(() => units.filter(item =>
@@ -39,17 +40,35 @@ export default function Studio({ projects, email }: { projects: Project[]; email
   useEffect(() => {
     if (!projectId) return;
     let cancelled = false;
-    setLoading(true); setError(""); setUnits([]); setSelected(""); setChosenPlans([]); setFloors([]);
-    fetch("/api/inventory?projectId=" + encodeURIComponent(projectId), { cache: "no-store" })
-      .then(async r => { const response = await r.json(); if (!cancelled) {
-        setUnits(response.units || []); setFloors(response.floorPlans || []);
-        if (response.error) setError(response.error);
-      } })
-      .catch(err => { if (!cancelled) setError(err instanceof Error ? tr(err.message) : tr("Inventory request failed")); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+    let pending = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    setLoading(true); setInventoryStale(true); setError(""); setUnits([]); setSelected(""); setChosenPlans([]); setFloors([]); setFloorNumber("");
+    async function refresh() {
+      if (cancelled || pending) return;
+      pending = true;
+      try {
+        const r = await fetch("/api/inventory?projectId=" + encodeURIComponent(projectId), { cache: "no-store", signal: controller.signal });
+        const response = await r.json();
+        if (cancelled) return;
+        if (!r.ok || response.error || !Array.isArray(response.units)) throw new Error(response.error || "Inventory request failed");
+        setUnits(response.units); setFloors(response.floorPlans || []);
+        setInventoryStale(false); setError("");
+      } catch (err) {
+        if (!cancelled) { setInventoryStale(true); setError(err instanceof Error ? err.message : "Inventory request failed"); }
+      } finally {
+        pending = false;
+        if (!cancelled) { setLoading(false); timer = setTimeout(refresh, 15000); }
+      }
+    }
+    void refresh();
+    return () => { cancelled = true; clearTimeout(timer); controller.abort(); };
   }, [projectId]);
+  useEffect(() => {
+    if (selected && !unit && !inventoryStale) { setSelected(""); setChosenPlans([]); }
+  }, [selected, unit, inventoryStale]);
   function selectUnit(code: string, floorCode?: string) {
+    if (inventoryStale) return;
     const candidates = units.filter(u => unitKey(u.code) === unitKey(code) && (floorCode === undefined || u.floor === floorCode));
     const exact = candidates.find(u => u.code === code);
     const match = exact || (candidates.length === 1 ? candidates[0] : undefined);
@@ -58,7 +77,7 @@ export default function Studio({ projects, email }: { projects: Project[]; email
     setFloorNumber(match.floor);
   }
   async function issueOffer() {
-    if (!unit || !chosenPlans.length || generating) return;
+    if (inventoryStale || !unit || !chosenPlans.length || generating) return;
     setGenerating(true); setError("");
     try {
       const response = await fetch("/api/offers", { method: "POST",
@@ -90,18 +109,18 @@ export default function Studio({ projects, email }: { projects: Project[]; email
     <div className="metrics">
       <div className="metric"><div className="eyebrow">{tr("LIVE INVENTORY")}</div><strong>{loading ? tr("Loading…") : units.length}</strong><span className="muted">{tr("Units returned by the authorized Google account")}</span></div>
       <div className="metric"><div className="eyebrow">{tr("SELECTED PROPERTY")}</div><strong>{unit?.code || "—"}</strong><span className="muted">{unit?.area ? unit.area + " m²" : tr("Select a unit to continue")}</span></div>
-      <div className="metric"><div className="eyebrow">{tr("LISTED UNIT PRICE")}</div><strong>{unit ? nicePrice(unit.price) : "—"}</strong><span className="muted">{tr("Fetched at selection, refreshed at PDF creation")}</span></div>
+      <div className="metric"><div className="eyebrow">{tr("LISTED UNIT PRICE")}</div><strong>{unit ? nicePrice(unit.price) : "—"}</strong><span className="muted">{tr("Automatically refreshed and checked again at PDF creation")}</span></div>
     </div>
     <div className="grid2">
       <div className="stack">
         <section className="panel"><div className="panelhead"><div><div className="eyebrow">{tr("CURRENT INVENTORY")}</div><h2 style={{marginTop:10}}>{tr("Find your property")}</h2></div><span className="pill">{units.length} {tr("total")}</span></div>
           <input className="field" placeholder={tr("Search Unit Code or floor...")} value={search} onChange={e => setSearch(e.target.value)} style={{marginBottom:15}} />
           <div className="list">{visibleUnits.map(value => <button type="button" key={value.code+"::"+value.floor} className={"unit" + (value.code === selected ? " active" : "")}
-            disabled={!isAvailable(value.status)} onClick={() => selectUnit(value.code, value.floor)}>
+            disabled={inventoryStale || !isAvailable(value.status)} onClick={() => selectUnit(value.code, value.floor)}>
             <span><b>{value.code}</b><small>{tr("Floor")} {value.floor || "—"} · {value.area || "—"} m²</small></span>
             <span style={{textAlign:"right"}}><b>{nicePrice(value.price)}</b><small>{tr(value.status)}</small></span>
           </button>)}
-          {!visibleUnits.length && <p className="muted">{tr(loading ? "Loading authorized inventory…" : "No matching live inventory. Confirm the Sheet connection in Settings.")}</p>}</div>
+          {!visibleUnits.length && <p className="muted">{tr(loading ? "Loading authorized inventory…" : "No matching live inventory.")}</p>}</div>
           {units.length > 100 && <p className="muted">{tr("Showing the first 100 matches. Use search to narrow the results.")}</p>}
         </section>
         <section className="panel">
@@ -168,7 +187,7 @@ export default function Studio({ projects, email }: { projects: Project[]; email
             <span><b style={{fontSize:13}}>{plan.name}</b><small style={{display:"block",fontSize:11,marginTop:6,color:"#8390a2"}}>{plan.downPaymentPct}% {tr("Down payment %")} · {plan.months} {tr("Total term including down payment (months)")} · {tr("Every")} {plan.installmentIntervalMonths || 1} {tr("months")} · {plan.maintenancePct}% {tr("Maintenance %")}{plan.deliveryDate ? " · " + tr("Delivery date") + ": " + plan.deliveryDate : ""}{plan.deliveryCollectionEnabled ? " · " + plan.deliveryCollectionPct + "% " + tr("Collection at delivery %") : ""}</small></span>
           </label>)}
           {!project?.paymentPlans.length && <div className="notice">{tr("No plans yet. An administrator can add a plan (such as 10% down / 80 months) in Workspace Settings.")}</div>}
-          <button className="btn gold" style={{width:"100%",marginTop:18}} disabled={!unit || chosenPlans.length===0 || generating} onClick={issueOffer}>
+          <button className="btn gold" style={{width:"100%",marginTop:18}} disabled={inventoryStale || !unit || chosenPlans.length===0 || generating} onClick={issueOffer}>
             {tr(generating ? "Rendering proposal…" : "Generate premium PDF offer")}
           </button>
           <p className="muted" style={{fontSize:11}}>{tr("The server checks live price and availability again before producing the PDF.")}</p>
