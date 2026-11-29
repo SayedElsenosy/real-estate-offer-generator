@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import StudioBootstrap from "@/components/StudioBootstrap";
 import { useRouter } from "next/navigation";
-import { Sidebar } from "@/components/Sidebar";
 import { useLanguage } from "@/components/LanguageProvider";
 
 /**
@@ -13,7 +12,7 @@ import { useLanguage } from "@/components/LanguageProvider";
  */
 export default function SharedLanding() {
   const router = useRouter();
-  const { tr, language } = useLanguage();
+  const { language } = useLanguage();
   const [access, setAccess] = useState<"checking" | "allowed" | "error">("checking");
   const [attempt, setAttempt] = useState(0);
 
@@ -55,17 +54,5 @@ export default function SharedLanding() {
     </main>;
   }
 
-  return <div className="shell">
-    <Sidebar active="home" email="Private link access" shared />
-    <main className="main">
-      <div className="info-card">
-        <div className="eyebrow">{tr("PROPERTY OFFER STUDIO")}</div>
-        <h2>{tr("A smarter way to present each property.")}</h2>
-        <p>{tr("From a single project overview to individual unit location and a precise installment table — all in one place.")}</p>
-        <div className="actionline">
-          <Link className="btn gold" href="/studio">{tr("Open Offer Studio")}</Link>
-        </div>
-      </div>
-    </main>
-  </div>;
+  return <StudioBootstrap />;
 }
