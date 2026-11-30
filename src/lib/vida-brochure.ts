@@ -147,7 +147,8 @@ export function getVidaBrochureLocation(unit:InventoryUnit):VidaLocation|null {
   if(!sourceCode)return null;
   const {building,wing,suffix}=sourceCode;
   const group=vidaGroupForBuilding(building);
-  const actualPhase=toPhase(rawField(unit,"PH"));
+  const phaseShort=rawField(unit,"PH"),phaseLong=rawField(unit,"Phase");
+  const actualPhase=phaseShort&&phaseLong&&toPhase(phaseShort)!==toPhase(phaseLong)?null:toPhase(phaseShort||phaseLong);
   const phase=group?.phase||1;
   const sheetArea=areaOf(unit.area);
   const base={phase,building,wing,floor:unit.floor,unitCode:unit.code,

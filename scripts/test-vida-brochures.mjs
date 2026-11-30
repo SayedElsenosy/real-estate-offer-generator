@@ -66,3 +66,8 @@ assert.match(art,/await currentUser\(\)/, "Brochure images are protected");
 assert.match(fetching,/Object\.values\(vidaBrochureFileIds\)\.includes\(fileId\)/,
  "JPGs are retrieved only from preapproved private Drive file IDs");
 console.log("PASS: Vida original PDF crops, 31 verified building groups, live unit mapping, safe skips, both PDF languages, and protected artworks");
+
+const current=sample("23-01","Ground+First",173.5,"TYPE 3",2,"23");
+current.sourceHeaders=["Type","Phase","Building"];
+assert.equal(getVidaBrochureLocation(current)?.brochurePage,30);
+console.log("PASS current Vida Phase header alias");

@@ -1,3 +1,4 @@
+import {normalize,requireInventoryColumns,inventoryReadRange} from "@/lib/inventory-columns";
 import { readGoogleAccount, saveGoogleAccessToken } from "@/lib/public-data";
 import { getExcelInventory } from "@/lib/excel-inventory";
 import { kawnRowBelongs } from "@/lib/kawn-inventory-scope";
@@ -126,57 +127,6 @@ export async function getDriveFileRevision(userId: string, fileId: string): Prom
   return revision;
 }
 
-function normalize(value: string): string {
-  return String(value).normalize("NFKC").toLowerCase().replace(/[\s_\-().\n/]/g, "");
-}
-function findColumn(headers: string[], names: string[]): number {
-  return headers.findIndex(header => names.includes(normalize(header)));
-}
-type ColumnKey = "code" | "price" | "area" | "floor" | "status";
-type Layout = { columns: Record<ColumnKey, number>; expected: Partial<Record<ColumnKey, string[]>> };
-const layoutByProject: Record<string, Layout> = {
-  kawn: {
-    columns: { code: 0, price: 12, area: 8, floor: 3, status: 10 },
-    expected: { code: ["unitcode"], price: ["totalprice"], area: ["grossarea"],
-      floor: ["floorno"], status: ["status"] }
-  },
-  nasa: {
-    columns: { code: 4, price: 10, area: 5, floor: 2, status: 13 },
-    expected: { code: ["unitcode"], price: ["totalunit"], area: ["grossarea"],
-      floor: ["floor"], status: ["status"] }
-  },
-  aqmar: {
-    columns: { code: 5, price: 20, area: 15, floor: 4, status: 6 },
-    expected: { code: ["unit", "unitcode"], price: ["totalunitprice", "totalsellingprice"], area: ["bua"],
-      floor: ["floor"], status: ["status"] }
-  },
-  vida: {
-    columns: { code: 4, price: 17, area: 8, floor: 3, status: 10 },
-    expected: { code: ["unitcode"], price: ["totalprice"], area: ["bua"],
-      floor: ["floor"], status: ["status"] }
-  }
-};
-const defaultColumnNames: Record<ColumnKey, string[]> = {
-  code: ["unitcode", "code", "unitid", "unitnumber", "كودالوحدة", "الوحدة"],
-  price: ["totalprice", "totalunitprice", "totalunit", "price", "unitprice", "sellingprice", "السعر"],
-  area: ["grossarea", "bua", "area", "netarea", "unitarea", "المساحة"],
-  floor: ["floorno", "floor", "floornumber", "الطابق", "الدور"],
-  status: ["status", "availability", "unitstatus", "الحالة"]
-};
-function getColumns(projectName: string, headers: string[]): Record<ColumnKey, number> {
-  const normalizedName = projectName.toLowerCase().replace(/\s+/g, "-");
-  const layout = layoutByProject[normalizedName];
-  const columns = {} as Record<ColumnKey, number>;
-  for (const key of Object.keys(defaultColumnNames) as ColumnKey[]) {
-    const preferred = layout?.expected[key] || [];
-    const exact = headers.map((h,i) => preferred.includes(normalize(h)) ? i : -1).filter(i => i >= 0);
-    const aliases = headers.map((h,i) => defaultColumnNames[key].includes(normalize(h)) ? i : -1).filter(i => i >= 0);
-    const matches = exact.length ? exact : aliases;
-    if (matches.length > 1) throw new Error("Ambiguous inventory header for " + key + ". No price was guessed.");
-    columns[key] = matches[0] ?? -1;
-  }
-  return columns;
-}
 export async function getLiveInventory(
   userId: string, spreadsheetId: string, range: string, projectName: string
 ): Promise<InventoryUnit[]> {
@@ -185,7 +135,7 @@ export async function getLiveInventory(
     return getExcelInventory(token, spreadsheetId, range, projectName);
   }
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" +
-    encodeURIComponent(spreadsheetId) + "/values/" + encodeURIComponent(range);
+    encodeURIComponent(spreadsheetId) + "/values/" + encodeURIComponent(inventoryReadRange(range));
   const response = await fetch(url, {
     headers: { Authorization: "Bearer " + token }, cache: "no-store"
   });
@@ -202,11 +152,9 @@ export async function getLiveInventory(
   const [headersRaw, ...rows] = result.values || [];
   if (!headersRaw || !rows.some(row => row.some(cell => String(cell ?? "").trim()))) return [];
   const headers = headersRaw.map(String);
-  const columns = getColumns(projectName, headers);
+  const columns = requireInventoryColumns(projectName, headers);
   const typeColumn = unitTypeColumnForProject(headers,projectName);
   const kawnProjectColumn = projectName.trim().toLowerCase()==="kawn" ? headers.findIndex(h=>["project","projectname","المشروع"].includes(normalize(h))) : -1;
-  if (Object.values(columns).some(index => index < 0))
-    throw new Error("Sheet must include Unit Code, Total Price, Area, Floor and Status columns.");
   const unique = new Map<string, InventoryUnit>();
   for (const row of rows) {
     const cell = (column: number): string =>
