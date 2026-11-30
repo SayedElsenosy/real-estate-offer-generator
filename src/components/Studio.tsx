@@ -8,6 +8,7 @@ import { unitKey } from "@/lib/unit-code";
 import { useLanguage } from "@/components/LanguageProvider";
 import { calculateSchedule, type PaymentTerms } from "@/lib/payment";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
+import {CustomerLinkButton} from "@/components/CustomerLinkButton";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import { VidaBrochurePreview } from "@/components/VidaBrochurePreview";
 import type { CairoFoodPricing } from "@/lib/cairo-food-pricing";
@@ -286,6 +287,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
           <button className="btn gold" style={{width:"100%",marginTop:18}} disabled={!unit || !isAvailable(unit.status) || !!error || !!schedules.error || loading || selectedPlanIds.length===0 || generating} onClick={issueOffer}>
             {tr(generating ? "Rendering proposal…" : "Generate premium PDF offer")}
           </button>
+          {unit&&isAvailable(unit.status)&&selectedPlanIds.length>0&&!error&&!schedules.error&&<CustomerLinkButton key={JSON.stringify([projectId,unit.code,unit.floor,selectedPlanIds,offerLanguage])} projectId={projectId} unitCode={unit.code} unitFloor={unit.floor} planIds={selectedPlanIds} language={offerLanguage}/>}
           <p className="muted" style={{fontSize:11}}>{tr("The server checks live price and availability again before producing the PDF.")}</p>
         </section>
         <section className="panel">

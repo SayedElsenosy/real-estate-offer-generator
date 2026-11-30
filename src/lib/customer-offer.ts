@@ -1,0 +1,70 @@
+import {readPublicProject,readOfferPlans} from "@/lib/public-data";
+import {getRecentInventory} from "@/lib/inventory-cache";
+import {unitKey} from "@/lib/unit-code";
+import {isAvailable} from "@/lib/availability";
+import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
+import {brokerSchedule} from "@/lib/broker-calculation";
+import {calculateVidaWorkbookSchedule,isVidaWorkbookPlanId} from "@/lib/vida-payments";
+import {getCairoOfferLocation} from "@/lib/cairo-offer-location";
+import {getKawnOfferLocation} from "@/lib/kawn-offer-location";
+import {getNasaOfferLocation} from "@/lib/nasa-offer-location";
+import {getVidaPdfDrawing} from "@/lib/vida-brochure-download";
+import {brandFor} from "@/lib/project-branding";
+import {readMarketingLibrary} from "@/lib/marketing-library-store";
+import {getGoogleAccessToken} from "@/lib/sheets";
+import type {LinkInput} from "@/lib/customer-link-token";
+export const secret=()=>process.env.CUSTOMER_LINK_SECRET||process.env.SHARED_ACCESS_TOKEN||"";
+export async function customerUnit(input:LinkInput,owner:string){
+ const project=await readPublicProject(input.projectId);
+ if(!project?.spreadsheetId)throw Error("Inventory unavailable");
+ const {units,lastReadAt}=await getRecentInventory(owner,project.spreadsheetId,project.sheetRange,project.name);
+ const matching=units.filter(u=>unitKey(u.code)===unitKey(input.unitCode)&&u.floor===input.unitFloor);
+ const unit=matching.length===1?matching[0]:null;
+ const available=!!unit&&isAvailable(unit.status);
+ const date=new Date();
+ const plans=available?await readOfferPlans(input.projectId,input.planIds):[];
+ const options=unit?plans.filter(p=>isUnitPlanEligible(project.id,unit,p)).flatMap(p=>{try{return [{id:p.id,name:p.name,schedule:project.id==="vida"&&isVidaWorkbookPlanId(p.id)?calculateVidaWorkbookSchedule(unit.price,p.id,date):brokerSchedule(unit,p,date)}];}catch{return [];}}):[];
+ return {project,unit,units,available,options,lastReadAt};
+}
+export async function customerDetails(input:LinkInput,owner:string){
+ const d=await customerUnit(input,owner),b=brandFor(input.projectId);
+ const {project,unit,available,options,lastReadAt}=d;
+ const assets=await readMarketingLibrary(project.id).catch(()=>[]);
+ const brochureKeys:Record<string,string[]>= {kawn:["kawn-intro","kawn-clinics"],vida:["vida-intro","vida-p1","vida-p2"],aqmar:["aqmar-main","aqmar-p2"]};
+ const brochureIds:Record<string,string[]>= {nasa:["1sqW5jONWh94Ww9KK7ktXujWNPXHGmE6Z"]};
+ const brochures=assets.filter(a=>!a.hidden&&a.kind==="pdf"&&((brochureKeys[project.id]||[]).includes(a.key)||(brochureIds[project.id]||[]).includes(a.driveId))).map(a=>({ar:a.ar,en:a.en,url:"https://drive.google.com/file/d/"+encodeURIComponent(a.driveId)+"/view"}));
+ return {projectId:project.id,project:project.name,company:project.companyName,brand:{ar:b.ar,en:b.en,accent:b.accent,logo:b.logo,cover:b.cover,darkLogo:b.darkLogo},unit:unit?{code:unit.code,floor:unit.floor,area:unit.area,type:unit.type||"",price:available?unit.price:null}:null,available,options,lastReadAt,language:input.language,contact:input.contact,brochures};
+}
+export async function customerDrawing(input:LinkInput,owner:string){
+ const {project,unit,units}=await customerUnit(input,owner);if(!unit)return null;
+ if(project.id==="cairo-plaza"){
+ const d=await getCairoOfferLocation(unit.code,unit.floor,units);return d?{kind:"svg" as const,viewBox:"0 0 214 155",paths:d.cadPaths.map(x=>({d:x.d})),outline:d.unitPaths.filter(x=>x.code===d.selectedCode).map(x=>x.d),review:d.reviewed}:null;
+ }
+ if(project.id==="kawn"){const d=await getKawnOfferLocation(owner,unit.code,unit.floor,units);return d?{kind:"image" as const,image:d.image,viewBox:d.viewBox,outline:d.outline?[d.outline]:[],review:true}:null;}
+ if(project.id==="nasa"){const d=await getNasaOfferLocation(owner,unit.code,unit.floor,units);return d?{kind:"image" as const,image:d.image,viewBox:"0 0 792 612",outline:[d.outline],review:true}:null;}
+ if(project.id==="vida"){const d=await getVidaPdfDrawing(owner,unit);return d?.planImage?{kind:"brochure" as const,image:d.planImage,review:false}:null;}
+ const p=await readPublicProject(project.id,unit.floor);
+ const f=p?.floorPlans.find(f=>f.floor===unit.floor&&f.reviewStatus==="APPROVED");
+ if(!f)return null;
+ const shapes=f.shapes as {unitCode:string;d:string}[];
+ const outline=shapes.filter(s=>unitKey(s.unitCode)===unitKey(unit.code)).map(s=>s.d);
+ return outline.length===1?{kind:"svg" as const,viewBox:f.viewBox,paths:shapes.map(s=>({d:s.d})),outline,review:false}:null;
+}
+export async function customerArtwork(input:LinkInput,owner:string,kind:"logo"|"cover"){
+ const b=brandFor(input.projectId)[kind];if(!b)return null;
+ const asset=(await readMarketingLibrary(input.projectId)).find(a=>a.key===b.key&&!a.hidden&&a.kind==="image");
+ if(!asset)return null;
+ const token=await getGoogleAccessToken(owner);
+ const original="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(asset.driveId)+"?alt=media";
+ let url=original;
+ for(let i=0;i<4;i++){
+ const r=await fetch(url,{redirect:"manual",cache:"no-store",headers:url===original?{Authorization:"Bearer "+token}:{},signal:AbortSignal.timeout(12000)});
+ if(r.status>=300&&r.status<400){const next=new URL(r.headers.get("location")||"",url);if(next.protocol!=="https:"||!["google.com","googleapis.com","googleusercontent.com"].some(h=>next.hostname===h||next.hostname.endsWith("."+h)))return null;url=next.href;continue;}
+ if(!r.ok||Number(r.headers.get("content-length")||0)>3000000)return null;
+ const data=new Uint8Array(await r.arrayBuffer());
+ const png=[137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v),jpeg=data[0]===255&&data[1]===216;
+ if(data.length>3000000||(!png&&!jpeg))return null;
+ return {data,mime:png?"image/png":"image/jpeg"};
+ }
+ return null;
+}

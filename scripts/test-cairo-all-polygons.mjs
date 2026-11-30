@@ -60,3 +60,5 @@ execFileSync(process.execPath,["--experimental-strip-types","scripts/test-assist
 execFileSync(process.execPath,["--experimental-strip-types","scripts/test-unit-plan-eligibility.mjs"],{stdio:"inherit"});
 
 execFileSync(process.execPath,["--experimental-strip-types","scripts/test-activity.mjs"],{stdio:"inherit"});
+
+execFileSync(process.execPath,["--experimental-strip-types","scripts/test-customer-link.mjs"],{stdio:"inherit"});
