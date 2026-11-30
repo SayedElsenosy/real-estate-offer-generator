@@ -11,7 +11,7 @@ function Artwork({project,image,logo=false,dark=false}:{project:Project;image?:B
  const crop=image?.crop;
  const style:CSSProperties=crop?{width:crop[4]/crop[2]*100+"%",height:crop[5]/crop[3]*100+"%",left:-crop[0]/crop[2]*100+"%",top:-crop[1]/crop[3]*100+"%"}:{};
  if(!image||failed)return <span className="project-brand-fallback" dir="ltr">{project.name}</span>;
- return <span className={"project-artwork"+(crop?" cropped":"")+(dark?" dark":"")} style={crop?{aspectRatio:crop[2]+"/"+crop[3]}:undefined}><img src={brandImageUrl(project.id,image)} alt={logo?project.name:""} loading="lazy" decoding="async" onError={()=>setFailed(true)} style={style}/></span>;
+ return <span className={"project-artwork"+(crop?" cropped":"")+(dark?" dark":"")} style={crop?{aspectRatio:crop[2]+"/"+crop[3],"--crop-ratio":crop[2]/crop[3]} as CSSProperties:undefined}><img src={brandImageUrl(project.id,image)} alt={logo?project.name:""} loading="lazy" decoding="async" onError={()=>setFailed(true)} style={style}/></span>;
 }
 function useCounts(projects:Project[]){
  const key=JSON.stringify(projects.map(p=>p.id));
