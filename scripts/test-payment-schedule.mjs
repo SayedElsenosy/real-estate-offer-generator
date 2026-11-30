@@ -64,3 +64,9 @@ assert.throws(()=>calculateSchedule("10000000",{...terms,installmentIntervalMont
 // Existing plans without a cadence explicitly set remain monthly.
 assert.equal(calculateSchedule("1000000",{...terms,deliveryCollectionEnabled:false,downPaymentPct:"0",maintenancePct:"0",maintenanceDueDate:null},date).installmentIntervalMonths,1);
 console.log("PASS: monthly and quarterly allocations, exact EGP totals, delivery separation, undated maintenance always last");
+
+for(const [pct,months,interval,expected,count] of [["1.25",80,1,58383,79],["5",84,3,164337,27],["10",108,3,120102,35],["15",120,3,101796,39]]){
+ const s=calculateSchedule("4670618",{name:"Kawn",downPaymentPct:pct,months,maintenancePct:"10",startOffsetMonths:interval,installmentIntervalMonths:interval},date);
+ assert.equal(s.futureInstallmentCount,count);assert.equal(Math.round(Number(s.rows.find(r=>r.type==="INSTALLMENT").amount)),expected);assert.equal(s.maintenance,"467061.80");assert.equal(s.totalIncludingMaintenance,"5137679.80");
+}
+console.log("PASS Kawn reference payment plans match four sample installments and reconcile exactly");

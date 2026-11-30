@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont, type PDFImage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import {createKawnBrandedOffer} from "@/lib/kawn-branded-pdf";
 import { drawArabicText } from "arabic-bidi-shaper/pdf-lib";
 import cairoRegular from "@fontsource/cairo/files/cairo-arabic-400-normal.woff?inline";
 import cairoBold from "@fontsource/cairo/files/cairo-arabic-700-normal.woff?inline";
@@ -96,7 +97,7 @@ function payRow(page:PDFPage,i:number,
   en(page,amount(payment.amount),LEFT+13,y-2,f.latinBold,10.5,ink);
 }
 export async function createArabicOfferPdf({
-  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,schedules
+  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules
 }:Props):Promise<Uint8Array>{
   const pdf=await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -111,6 +112,7 @@ export async function createArabicOfferPdf({
   pdf.setAuthor(company);
   pdf.setSubject("عرض سعر وحدة باللغة العربية");
   pdf.setProducer("Offer Atelier / Cloudflare Workers");
+  if(kawnArtwork)return createKawnBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules},f);
   if(cairoPremium){
     const premiumFonts={arabic:f.arabic,arabicBold:f.arabicBold,latin:f.latin,latinBold:f.latinBold};
     await addCairoPremiumPrelude(pdf,{artwork:cairoArtwork,logo,

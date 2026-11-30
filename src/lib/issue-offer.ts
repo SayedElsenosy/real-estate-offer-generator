@@ -7,6 +7,7 @@ import { getRecentInventory } from "@/lib/inventory-cache";
 import {brokerDate,brokerSnapshot,brokerHash,brokerSchedule,eligibleBrokerPlan} from "@/lib/broker-service";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
 import { getCairoOfferLocation } from "@/lib/cairo-offer-location";
+import { getKawnOfferArtwork } from "@/lib/kawn-offer-assets";
 import { getKawnOfferLocation } from "@/lib/kawn-offer-location";
 import { getNasaOfferLocation } from "@/lib/nasa-offer-location";
 import { getVidaPdfDrawing } from "@/lib/vida-brochure-download";
@@ -77,6 +78,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
       ? await getCairoOfferLocation(unit.code, unit.floor, units) : null;
     const nasaLocation = projectId==="nasa"
       ? await getNasaOfferLocation(user.id,unit.code,unit.floor,units) : null;
+    const kawnArtwork=projectId==="kawn"?await getKawnOfferArtwork(user.id,unit):null;
     const kawnLocation=projectId==="kawn"?await getKawnOfferLocation(user.id,unit.code,unit.floor,units):null;
     const vidaDrawing = projectId==="vida" ? await getVidaPdfDrawing(user.id,unit) : null;
     const cairoPremium=projectId===CAIRO_PLAZA_PROJECT_ID;
@@ -89,7 +91,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const common = {
       company: project.companyName, logoUrl: trustedLogo(project.logoUrl),
       project: project.name, unit: offerUnit, issuedAt, floor: geometry, location, nasaLocation, kawnLocation, vidaDrawing,
-      cairoPremium,cairoArtwork,schedules
+      cairoPremium,cairoArtwork,kawnArtwork,schedules
     };
     // The studio renders its PDF locally. Prices, availability and financial
     // schedules still come exclusively from the authenticated server checks.

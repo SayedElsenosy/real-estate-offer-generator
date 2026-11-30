@@ -12,9 +12,11 @@ import { addCairoPremiumPrelude, addCairoPremiumPageNumbers } from "@/lib/cairo-
 import { addCairoPremiumDetailPages } from "@/lib/cairo-premium-pages";
 import type { OfferSchedule, FloorGeometry } from "@/lib/pdf";
 
+import {createKawnBrandedOffer} from "@/lib/kawn-branded-pdf";
+import type {KawnOfferArtwork} from "@/lib/kawn-offer-assets";
 import type { KawnOfferLocation } from "@/lib/kawn-offer-location";
 export type Props = { company:string; logoUrl?:string|null; project:string; unit:InventoryUnit; issuedAt:string;
-  floor:FloorGeometry; location?:PdfUnitLocation|null; nasaLocation?:NasaOfferLocation|null; kawnLocation?:KawnOfferLocation|null;
+  floor:FloorGeometry; location?:PdfUnitLocation|null; nasaLocation?:NasaOfferLocation|null; kawnLocation?:KawnOfferLocation|null; kawnArtwork?:KawnOfferArtwork|null;
   vidaDrawing?:VidaPdfDrawing|null; cairoPremium?:boolean; cairoArtwork?:CairoPremiumArtwork|null;
   schedules:OfferSchedule[] };
 const W=595.28,H=841.89, LEFT=43,RIGHT=W-43;
@@ -151,7 +153,7 @@ export async function drawKawnPdfLocation(pdf:PDFDocument,page:PDFPage,plan:Kawn
  if(plan.outline)page.drawSvgPath(plan.outline,{x:x-vx*scale,y:y+h+vy*scale,scale,color:rgb(.96,.74,.33),opacity:.65,borderColor:rgb(.54,.31,.08),borderWidth:.6});
 }
 
-export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,schedules}:Props):Promise<Uint8Array> {
+export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules}:Props):Promise<Uint8Array> {
   const pdf=await PDFDocument.create();
   const regular=await pdf.embedFont(StandardFonts.Helvetica);
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -160,6 +162,7 @@ export async function createPropertyOfferPdf({company,logoUrl,project,unit,issue
   pdf.setSubject("Live real estate offer; not stored by Offer Atelier");
   pdf.setAuthor(printable(company,"Offer Atelier"));
   pdf.setProducer("Offer Atelier / Cloudflare Workers");
+  if(kawnArtwork)return createKawnBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules},{latin:regular,latinBold:bold});
   if(cairoPremium){
     const premiumFonts={latin:regular,latinBold:bold};
     await addCairoPremiumPrelude(pdf,{artwork:cairoArtwork,logo,
