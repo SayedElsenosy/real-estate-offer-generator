@@ -23,7 +23,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   const [route,setRoute]=useState<WorkspaceRoute|null>(null);
   const lastProject=useRef("");
   useEffect(()=>{
-    const sync=()=>setRoute(readWorkspaceRoute(window.location.pathname,window.location.search));
+    const sync=()=>{const next=readWorkspaceRoute(window.location.pathname,window.location.search);if(next.projectId)lastProject.current=next.projectId;setRoute(next);};
     sync();window.addEventListener("popstate",sync);
     return()=>window.removeEventListener("popstate",sync);
   },[]);
@@ -41,7 +41,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   }
   function workspaceClick(e:MouseEvent<HTMLDivElement>){
     if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-    const link=(e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    const link=e.target instanceof Element?e.target.closest<HTMLAnchorElement>("a[href]"):null;
     if(!link||link.download||link.hasAttribute("download")||(link.target&&link.target!=="_self"))return;
     const url=new URL(link.href,window.location.origin);
     if(url.origin!==window.location.origin||!["/studio","/plans","/shared"].includes(url.pathname)||url.hash)return;
