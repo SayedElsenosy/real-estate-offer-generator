@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
+import {PushControls} from "@/components/PushControls";
 import type {Notice} from "@/lib/activity-store";
 type Project={id:string;name:string};
 type Follow={project:string;unit:string;floor:string};
@@ -52,6 +53,7 @@ export function InventoryNotifications({projects,onNavigate,home=false}:{project
  {open&&<section className="atelier-notice-window" role="dialog" aria-label={t("Notifications","الإشعارات")}><header><strong>{t("Inventory notifications","إشعارات المخزون")}</strong><button className="btn soft" onClick={()=>setOpen(false)}>×</button></header>
  <div className="actionline"><button className="btn soft" onClick={()=>void refresh()} disabled={busy}>{busy?t("Checking…","جاري الفحص…"):t("Check all projects","فحص كل المشاريع")}</button><button className="btn soft" onClick={()=>mark(visible.map(n=>n.id))}>{t("Mark all read","قراءة الكل")}</button></div>
  <details><summary>{t("Follow projects and units","متابعة المشاريع والوحدات")}</summary><div className="stack"><select className="field" value={project} onChange={e=>setProject(e.target.value)}><option value="">{t("Select project","اختر المشروع")}</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><input className="field" placeholder={t("Unit code (optional)","كود الوحدة (اختياري)")} value={unit} onChange={e=>setUnit(e.target.value)}/><input className="field" placeholder={t("Floor (optional)","الدور (اختياري)")} value={floor} onChange={e=>setFloor(e.target.value)}/><button className="btn" disabled={!project} onClick={addFollow}>{t("Follow","متابعة")}</button>{follows.map((f,i)=><div className="between" key={i}><small>{projects.find(p=>p.id===f.project)?.name||f.project} {f.unit} {f.floor}</small><button className="btn soft" onClick={()=>setFollows(old=>old.filter((_,j)=>i!==j))}>{t("Remove","إلغاء")}</button></div>)}</div></details>
+ <PushControls follows={follows}/>
  <label className="budget-check"><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>{t("Followed only","المتابَعة فقط")}</label>
  {error&&<p className="notice">{t("Could not refresh notifications.","تعذر تحديث الإشعارات.")}</p>}
  <div className="atelier-notice-list">{visible.map(n=><button type="button" className={"atelier-notice-item"+(seen.includes(n.id)?"":" unread")} key={n.id} onClick={()=>go(n)}><strong>{title(n)}</strong><small>{n.project_name} {n.unit_code} {n.floor}</small><span>{n.kind==="price"?money(n.old_value)+" ← "+money(n.new_value):[n.old_value,n.new_value].filter(Boolean).join(" ← ")}</span><small>{new Date(n.created_at).toLocaleString(ar?"ar-EG":"en-EG")}</small></button>)}{!visible.length&&<p className="muted">{t("No detected changes yet. The first successful scan establishes a baseline.","لا توجد تغييرات مرصودة حتى الآن. أول قراءة ناجحة تحدد نقطة البداية.")}</p>}</div>

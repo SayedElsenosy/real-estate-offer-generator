@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";import fs from "node:fs";import {encryptPush,b64,join,approvedPushEndpoint,vapidPublic} from "../src/lib/web-push-crypto.ts";
+const enc=new TextEncoder(),dec=new TextDecoder();
+const keys=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);const ua=new Uint8Array(await crypto.subtle.exportKey("raw",keys.publicKey)),auth=crypto.getRandomValues(new Uint8Array(16));
+const body=await encryptPush("verified message",b64(ua),b64(auth));const salt=body.slice(0,16);assert.equal(new DataView(body.buffer).getUint32(16),4096);assert.equal(body[20],65);const serverPublic=body.slice(21,86);
+const as=await crypto.subtle.importKey("raw",serverPublic,{name:"ECDH",namedCurve:"P-256"},false,[]);const shared=new Uint8Array(await crypto.subtle.deriveBits({name:"ECDH",public:as},keys.privateKey,256));
+async function hkdf(ikm,salt,info,length){const key=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]);return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info},key,length));}
+const ikm=await hkdf(shared,auth,join(enc.encode("WebPush: info\0"),ua,serverPublic),256),cek=await hkdf(ikm,salt,enc.encode("Content-Encoding: aes128gcm\0"),128),iv=await hkdf(ikm,salt,enc.encode("Content-Encoding: nonce\0"),96);
+const key=await crypto.subtle.importKey("raw",cek,"AES-GCM",false,["decrypt"]);const decrypted=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,body.slice(86)));assert.equal(decrypted.at(-1),2);assert.equal(dec.decode(decrypted.slice(0,-1)),"verified message");
+assert.ok(approvedPushEndpoint("https://fcm.googleapis.com/fcm/send/example"));assert.ok(approvedPushEndpoint("https://web.push.apple.com/example"));assert.equal(approvedPushEndpoint("https://fcm.googleapis.com.evil.com/x"),false);assert.equal(approvedPushEndpoint("https://127.0.0.1/"),false);
+const signing=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);assert.equal(vapidPublic(await crypto.subtle.exportKey("jwk",signing.publicKey)).length,87);
+assert.match(fs.readFileSync("public/atelier-sw.js","utf8"),/addEventListener\("push"/);assert.match(fs.readFileSync("src/components/PushControls.tsx","utf8"),/Notification.requestPermission/);assert.match(fs.readFileSync("src/app/api/internal/push-dispatch/route.ts","utf8"),/await authorizedMonitor/);
+console.log("PASS RFC8291 encrypted web push roundtrip, endpoint allowlist, opt-in and protected dispatch");

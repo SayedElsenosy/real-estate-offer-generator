@@ -8,3 +8,11 @@ self.addEventListener("fetch",event=>{
  if(r.mode==="navigate")event.respondWith(fetch(r).catch(()=>caches.match("/atelier-offline.html")));
  else if(["/atelier-icon.svg","/atelier-icon-192.png"].includes(u.pathname))event.respondWith(caches.match(r).then(c=>c||fetch(r)));
 });
+
+self.addEventListener("push",event=>{
+ let data={};try{data=event.data?.json()||{};}catch{}
+ event.waitUntil(self.registration.showNotification("Offer Atelier",{body:typeof data.body==="string"?data.body:"New inventory updates",icon:"/atelier-icon-192.png",tag:"atelier-inventory",data:{url:"/studio"}}));
+});
+self.addEventListener("notificationclick",event=>{
+ event.notification.close();event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async clients=>{for(const client of clients){if(new URL(client.url).origin===self.location.origin){await client.focus();if("navigate" in client)await client.navigate("/studio");return;}}return self.clients.openWindow("/studio");}));
+});

@@ -10,5 +10,8 @@ export default {
     await response.text();
    }catch{console.warn("stock-monitor failed",projectId);}
   }
+  for(let batch=0;batch<20;batch++){
+   try{const response=await env.STUDIO.fetch("https://real-estate-offer-generator.sayedelsenosy65.workers.dev/api/internal/push-dispatch",{method:"POST",headers:{"Authorization":"Bearer "+env.STOCK_MONITOR_SECRET}});if(!response.ok){console.warn("push dispatch",response.status);break;}const data=await response.json();console.log("push dispatch",data.processed,data.sent,data.failed);if(data.processed<6)break;}catch{console.warn("push dispatch failed");break;}
+  }
  }
 };
