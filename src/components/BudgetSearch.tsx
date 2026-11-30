@@ -3,7 +3,8 @@ import {useState,useRef,useEffect} from "react";
 import {Sidebar} from "@/components/Sidebar";
 import {useLanguage} from "@/components/LanguageProvider";
 import {blankCriteria,budgetCriteria,aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
-import {searchProject,sortMatches,type BudgetProject,type BudgetMatch,type BudgetUnit} from "@/lib/budget-search";
+import type {BudgetProject,BudgetMatch} from "@/lib/budget-search";
+import {runLiveBudgetSearch} from "@/lib/live-budget-client";
 type Result={rows:BudgetMatch[];failed:string[];invalid:number;searched:number;criteria:BudgetCriteria;at:number};
 export function BudgetSearch({projects,email,activeProject=""}:{projects:BudgetProject[];email:string;activeProject?:string}){
  const {language}=useLanguage(),t=(en:string,ar:string)=>language==="ar"?ar:en;
@@ -28,24 +29,8 @@ export function BudgetSearch({projects,email,activeProject=""}:{projects:BudgetP
  if(c.maxDown===null&&c.maxPayment===null&&c.maxPrice===null&&c.minArea===null&&c.maxArea===null&&c.minYears===null&&c.category==="all"&&!c.floor&&!c.projectIds.length){setError(t("Choose at least one search condition.","حدد شرط بحث واحد على الأقل."));return;}
  const ac=new AbortController();abort.current?.abort();abort.current=ac;setBusy(true);setError("");setResult(null);setPage(1);setReview(false);setClarification("");
  try{
- // Refresh plan definitions as well as inventory for every search. No customer data is stored.
- const boot=await fetch("/api/studio/bootstrap",{cache:"no-store",signal:ac.signal});if(!boot.ok)throw Error("Could not refresh payment plans");
- const fresh=(await boot.json()).projects as BudgetProject[];
- const selected=fresh.filter(p=>!c.projectIds.length||c.projectIds.includes(p.id));
- if(!selected.length)throw Error("No selected project");
- const date=new Date(),rows:BudgetMatch[]=[],failed:string[]=[];let invalid=0,searched=0;
- // Sequential calls avoid exhausting the shared Google/Worker request quota.
- for(const p of selected){
- if(ac.signal.aborted)return;setProgress(p.name);
- try{
- const r=await fetch("/api/inventory?projectId="+encodeURIComponent(p.id),{cache:"no-store",signal:ac.signal});
- if(!r.ok)throw Error("Inventory unavailable");
- const data=await r.json() as {units:BudgetUnit[];lastReadAt:number};
- if(!Array.isArray(data.units)||!Number.isFinite(data.lastReadAt))throw Error("Invalid inventory");
- const out=searchProject(p,data.units,c,date,data.lastReadAt);rows.push(...out.results);invalid+=out.invalid;searched++;
- }catch{if(ac.signal.aborted)return;failed.push(p.name);}
- }
- if(!ac.signal.aborted)setResult({rows:sortMatches(rows,c.sort),failed,invalid,searched,criteria:c,at:Date.now()});
+ const next=await runLiveBudgetSearch(c,ac.signal,setProgress);
+ if(!ac.signal.aborted)setResult(next);
  }catch(e){if(!ac.signal.aborted)setError(e instanceof Error?e.message:"Search failed");}finally{if(!ac.signal.aborted){setBusy(false);setProgress("");}}
  }
  const visible=result?.rows.slice((page-1)*12,page*12)||[];

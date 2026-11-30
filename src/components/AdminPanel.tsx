@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Sidebar } from "@/components/Sidebar";
 import { FloorPlanEditor } from "@/components/FloorPlanEditor";
 import { useLanguage } from "@/components/LanguageProvider";
+import {FloatingAssistant} from "@/components/FloatingAssistant";
 import {MarketingAdmin} from "@/components/MarketingAdmin";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 
@@ -138,6 +139,7 @@ export default function AdminPanel({ email, projects }: { email: string; project
     }catch(e){setNotice(e instanceof Error?tr(e.message):tr("SVG save failed"))}finally{setBusy(false)}
   }
   return <div className="shell"><Sidebar active="admin" email={email} /><main className="main">
+    <FloatingAssistant activeProject={id} projectNames={items} admin/>
     <div className="header-line"><div><div className="eyebrow">{tr("ADMINISTRATION / WORKSPACE SETTINGS")}</div><h1>{tr("Project configuration")}</h1><p className="muted">{tr("Connect each project's inventory and configure client-facing financial offers.")}</p></div><Link href="/studio" className="btn soft">{tr("Back to Offer Studio")}</Link></div>
     <details className="panel" style={{marginBottom:20}}>
       <summary style={{cursor:"pointer",fontWeight:700}}>{tr("Private access link for other devices")}</summary>

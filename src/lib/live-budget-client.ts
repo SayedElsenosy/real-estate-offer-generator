@@ -1,0 +1,23 @@
+import {searchProject,sortMatches,type BudgetProject,type BudgetMatch,type BudgetUnit} from "./budget-search";
+import type {BudgetCriteria} from "./budget-criteria";
+export type LiveBudgetResult={rows:BudgetMatch[];failed:string[];invalid:number;searched:number;at:number;criteria:BudgetCriteria};
+export async function runLiveBudgetSearch(c:BudgetCriteria,signal:AbortSignal,onProgress?:(project:string)=>void):Promise<LiveBudgetResult>{
+ const boot=await fetch("/api/studio/bootstrap",{cache:"no-store",signal});
+ if(!boot.ok)throw Error("Could not refresh payment plans");
+ const fresh=(await boot.json()).projects as BudgetProject[];
+ if(!Array.isArray(fresh))throw Error("Invalid project list");
+ const selected=fresh.filter(p=>!c.projectIds.length||c.projectIds.includes(p.id));
+ if(!selected.length)throw Error("No selected project");
+ const date=new Date(),rows:BudgetMatch[]=[],failed:string[]=[];let invalid=0,searched=0;
+ for(const p of selected){
+ signal.throwIfAborted();onProgress?.(p.name);
+ try{
+ const r=await fetch("/api/inventory?projectId="+encodeURIComponent(p.id),{cache:"no-store",signal});
+ if(!r.ok)throw Error("Inventory unavailable");
+ const data=await r.json() as {units:BudgetUnit[];lastReadAt:number};
+ if(!Array.isArray(data.units)||!Number.isFinite(data.lastReadAt))throw Error("Invalid inventory");
+ const out=searchProject(p,data.units,c,date,data.lastReadAt);rows.push(...out.results);invalid+=out.invalid;searched++;
+ }catch{signal.throwIfAborted();failed.push(p.name);}
+ }
+ return {rows:sortMatches(rows,c.sort),failed,invalid,searched,criteria:c,at:Date.now()};
+}

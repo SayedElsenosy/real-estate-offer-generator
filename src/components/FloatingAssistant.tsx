@@ -1,0 +1,86 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {useLanguage} from "@/components/LanguageProvider";
+import {aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
+import {runLiveBudgetSearch,type LiveBudgetResult} from "@/lib/live-budget-client";
+import type {BudgetMatch} from "@/lib/budget-search";
+type Message={id:number;role:"user"|"assistant";content:string;criteria?:BudgetCriteria;result?:LiveBudgetResult;error?:boolean};
+const hasFilter=(c:BudgetCriteria)=>!!(c.projectIds.length||c.category!=="all"||c.floor||c.maxDown!==null||c.maxPayment!==null||c.maxPrice!==null||c.minArea!==null||c.maxArea!==null||c.minYears!==null||c.sort==="longest");
+export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,admin=false}:{activeProject?:string;projectNames?:{id:string;name:string}[];onNavigate?:(href:string)=>void;admin?:boolean}){
+ const {language}=useLanguage(),ar=language==="ar",t=(en:string,a:string)=>ar?a:en;
+ const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[criteria,setCriteria]=useState<BudgetCriteria|null>(null),[expanded,setExpanded]=useState<number[]>([]);
+ const request=useRef<AbortController|null>(null),seq=useRef(0),end=useRef<HTMLDivElement>(null),input=useRef<HTMLTextAreaElement>(null),launcher=useRef<HTMLButtonElement>(null);
+ const add=(m:Omit<Message,"id">)=>setMessages(old=>[...old,{...m,id:++seq.current}].slice(-40));
+ const nf=new Intl.NumberFormat(ar?"ar-EG":"en-EG",{maximumFractionDigits:2});
+ const money=(v:string|number)=>nf.format(Number(v))+t(" EGP"," جنيه");
+ useEffect(()=>()=>request.current?.abort(),[]);
+ useEffect(()=>{if(open)end.current?.scrollIntoView({block:"nearest"});},[messages,open,progress]);
+ useEffect(()=>{if(!open)return;input.current?.focus({preventScroll:true});const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);launcher.current?.focus();}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[open]);
+ function clear(){request.current?.abort();request.current=null;setMessages([]);setCriteria(null);setDraft("");setBusy(false);setProgress("");setExpanded([]);}
+ function close(){setOpen(false);launcher.current?.focus();}
+ function go(href:string){setOpen(false);if(onNavigate)onNavigate(href);else window.location.assign(href);}
+ function describe(c:BudgetCriteria){
+ const lines:string[]=[];
+ lines.push(t("Projects: ","المشاريع: ")+(c.projectIds.length?c.projectIds.map(id=>projectNames.find(p=>p.id===id)?.name||id).join(", "):t("All","الكل")));
+ if(c.category!=="all")lines.push(t("Activity: ","النشاط: ")+({commercial:t("Commercial","تجاري"),office:t("Office","إداري"),clinic:t("Medical","طبي"),residential:t("Residential","سكني"),all:t("All","الكل")}[c.category]));
+ if(c.floor)lines.push(t("Floor: ","الدور: ")+c.floor);
+ if(c.maxDown!==null)lines.push(t("Maximum down: ","أقصى مقدم: ")+money(c.maxDown));
+ if(c.maxPayment!==null)lines.push(t("Maximum payment: ","أقصى قسط: ")+money(c.maxPayment)+" "+(c.frequency==="quarterly"?t("quarterly","ربع سنوي"):t("monthly","شهري")));
+ else if(c.frequency!=="any")lines.push(c.frequency==="quarterly"?t("Quarterly payments","أقساط ربع سنوية"):t("Monthly payments","أقساط شهرية"));
+ if(c.maxPrice!==null)lines.push(t("Maximum price: ","أقصى سعر: ")+money(c.maxPrice));
+ if(c.minArea!==null)lines.push(t("Minimum area: ","أقل مساحة: ")+c.minArea+" m²");
+ if(c.maxArea!==null)lines.push(t("Maximum area: ","أكبر مساحة: ")+c.maxArea+" m²");
+ if(c.minYears!==null)lines.push(t("Minimum years: ","أقل مدة: ")+c.minYears);
+ if(c.equivalent)lines.push(t("Equivalent savings budget included","يشمل ميزانية ادخار مكافئة"));
+ if(c.sort==="longest")lines.push(t("Longest term first","الأطول مدة أولًا"));
+ return lines.join("\n");
+ }
+ async function send(value=draft){
+ const text=value.trim();if(!text||busy||request.current)return;
+ const ac=new AbortController();request.current=ac;setBusy(true);setDraft("");setProgress(t("Understanding…","بفهم طلبك…"));
+ const history=messages.filter(m=>!m.error&&!m.result).slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1000)}));
+ add({role:"user",content:text});
+ try{
+ const r=await fetch("/api/sales-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history,previousCriteria:criteria,activeProject,language}),signal:ac.signal});
+ const b=await r.json();if(!r.ok)throw Error(b.error||"AI unavailable");
+ const parsed=aiIntent.parse(b);if(ac.signal.aborted)return;
+ if(parsed.clarification.trim()){if(hasFilter(parsed.criteria))setCriteria(parsed.criteria);add({role:"assistant",content:parsed.clarification});}
+ else if(hasFilter(parsed.criteria)){setCriteria(parsed.criteria);add({role:"assistant",content:t("I understood these requirements. Confirm to search live inventory:","فهمت طلبك بالشروط دي. أكد البحث عشان أجيبلك الوحدات المتاحة:"),criteria:parsed.criteria});}
+ else add({role:"assistant",content:t("Tell me the project, activity, budget or preferred payment term.","قولي المشروع أو النشاط أو الميزانية أو مدة السداد اللي محتاجها.")});
+ }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("I couldn't reach the AI right now. Retry or open manual search.","المساعد مش قادر يرد دلوقتي. جرب تاني أو افتح البحث اليدوي."),error:true});}
+ finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
+ }
+ async function search(c:BudgetCriteria){
+ if(busy||request.current)return;
+ const ac=new AbortController();request.current=ac;setBusy(true);setCriteria(c);setProgress(t("Checking inventory…","براجع الإتاحات…"));
+ try{
+ const result=await runLiveBudgetSearch(c,ac.signal,p=>setProgress(t("Checking ","براجع ")+p));
+ if(ac.signal.aborted)return;
+ const message=result.searched===0?t("No projects could be checked. Please retry.","مقدرتش أراجع أي مشروع. جرب تاني."):result.rows.length?t("I found ","لقيت ")+result.rows.length+t(" matching unit / payment plan combinations."," نتيجة لوحدة ونظام سداد."):t("No verified matches with these filters. We can adjust the budget or term.","ملقتش نتائج مؤكدة بالشروط دي. ممكن نغير الميزانية أو المدة.");
+ add({role:"assistant",content:message,result});
+ }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("Live search failed. Please retry.","البحث المباشر فشل. جرب تاني."),error:true});}
+ finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
+ }
+ function offer(r:BudgetMatch){go("/studio?"+new URLSearchParams({projectId:r.projectId,unitCode:r.code,unitFloor:r.floor,planId:r.planId}));}
+ return <div className={"floating-ai"+(admin?" floating-ai-admin":"")}>
+ <button ref={launcher} className="floating-ai-launcher" type="button" aria-label={t("Open AI sales chat","فتح شات المساعد الذكي")} aria-expanded={open} aria-controls="atelier-ai-chat" onClick={()=>setOpen(v=>!v)} title={t("AI sales assistant","مساعد المبيعات الذكي")}>
+ {open?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M6 9l6 6 6-6"/></svg>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l2.7 6.9L22 12l-7.3 3.1L12 22l-2.7-6.9L2 12l7.3-3.1L12 2ZM20 2v4M18 4h4"/></svg>}
+ <span className="floating-ai-dot" aria-hidden="true"/></button>
+ {open&&<section className="floating-ai-window" id="atelier-ai-chat" role="dialog" aria-label={t("Offer Atelier AI chat","شات Offer Atelier AI")} dir={ar?"rtl":"ltr"}>
+ <header className="floating-ai-header"><div className="floating-ai-avatar" aria-hidden="true">✦</div><div><strong>Atelier AI</strong><small>{t("Your real estate sales assistant","مساعدك الذكي للمبيعات العقارية")}</small></div><div className="floating-ai-actions"><button type="button" onClick={clear} aria-label={t("New conversation","محادثة جديدة")} title={t("New conversation","محادثة جديدة")}>＋</button><button type="button" onClick={close} aria-label={t("Minimize chat","تصغير الشات")}>−</button></div></header>
+ <div className="floating-ai-scroll" role="log" aria-live="polite">
+ {!messages.length&&<><div className="floating-ai-bubble assistant">{t("Hi! I'm your sales assistant. Tell me what your customer needs and I'll help find available units and payment plans.","أهلاً! أنا مساعدك الذكي. قولي العميل محتاج إيه، وأنا أساعدك تلاقي الوحدات المتاحة وأنظمة السداد المناسبة.")}</div><div className="floating-ai-prompts">{[t("A clinic with 400,000 down and the longest term","عايز عيادة بمقدم 400 ألف وأطول مدة"),t("An apartment with 500,000 down","عايز شقة بمقدم 500 ألف"),t("A ground-floor shop","عايز محل أرضي")].map(v=><button type="button" key={v} onClick={()=>void send(v)} disabled={busy}>{v}</button>)}</div></>}
+ {messages.map(m=><div key={m.id} className={"floating-ai-message "+m.role}><div className={"floating-ai-bubble "+m.role}>{m.content}</div>
+ {m.criteria&&<div className="floating-ai-match"><div className="floating-ai-criteria">{describe(m.criteria)}</div><button className="btn" type="button" disabled={busy} onClick={()=>void search(m.criteria!)}>{t("Search live inventory","ابحث في الإتاحات")}</button></div>}
+ {m.result&&<div className="floating-ai-results">{m.result.failed.length>0&&<p className="notice">{t("Could not check: ","تعذر فحص: ")}{m.result.failed.join(", ")}</p>}{m.result.invalid>0&&<small>{t("Invalid schedules or ambiguous units excluded.","تم استبعاد الخطط غير الصالحة أو الوحدات الملتبسة.")}</small>}
+ {m.result.rows.slice(0,expanded.includes(m.id)?30:3).map(r=><article className="floating-ai-match" key={JSON.stringify([r.projectId,r.code,r.floor,r.planId])}><small>{r.projectName} · {r.type||"—"} · {r.floor}</small><b>{r.code} · {r.area} m²</b><small>{r.planName}</small><dl><dt>{t("Sale price","سعر البيع")}</dt><dd>{money(r.price)}</dd><dt>{t("Down payment","المقدم")}</dt><dd>{money(r.down)}</dd><dt>{t("Peak payment","أعلى قسط فعلي")}</dt><dd>{money(r.peakPayment)} / {r.interval===3?t("quarter","ربع سنة"):t("month","شهر")}</dd><dt>{t("Term","المدة")}</dt><dd>{r.months/12} {t("years","سنة")}</dd><dt>{t("Maintenance","الصيانة")}</dt><dd>{money(r.maintenance)}</dd>{Number(r.secondDown)>0&&<><dt>{t("Second down","مقدم ثاني")}</dt><dd>{money(r.secondDown)}</dd></>}{r.equivalent&&<><dt>{t("Equivalent savings","ادخار مكافئ")}</dt><dd>{money(r.budgetPayment)} / {m.result?.criteria.frequency==="quarterly"?t("quarter","ربع سنة"):t("month","شهر")}</dd></>}</dl><button className="btn" onClick={()=>offer(r)}>{t("Open unit & offer","فتح الوحدة والأوفر")}</button></article>)}
+ {m.result.rows.length>3&&!expanded.includes(m.id)&&<button type="button" className="btn soft" onClick={()=>setExpanded(old=>[...old,m.id])}>{t("Show more matches","عرض نتائج أكتر")}</button>}
+ {m.result.rows.length>30&&expanded.includes(m.id)&&<small>{t("Showing the first 30 matches; refine filters for more specific results.","معروض أول 30 نتيجة؛ ضيق شروط البحث لنتائج أدق.")}</small>}
+ <small>{t("Checked at ","تم الفحص الساعة ")}{new Date(m.result.at).toLocaleTimeString()} · {t("Maintenance separate; price and availability rechecked at offer generation.","الصيانة منفصلة، والسعر والإتاحة يتراجعوا وقت إصدار الأوفر.")}</small></div>}
+ {m.error&&<button type="button" className="btn soft" onClick={()=>go("/studio?view=search")}>{t("Manual search","البحث اليدوي")}</button>}
+ </div>)}
+ {busy&&<div className="floating-ai-bubble assistant" role="status">{progress||t("Working…","جاري البحث…")} <span className="floating-ai-typing">•••</span></div>}<div ref={end}/></div>
+ <form className="floating-ai-composer" onSubmit={e=>{e.preventDefault();void send();}}><textarea ref={input} rows={2} maxLength={1000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t("Ask me about a property…","اسألني عن أي وحدة…")} aria-label={t("Chat message","رسالة الشات")} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send();}}}/><button type="submit" disabled={busy||!draft.trim()} aria-label={t("Send message","إرسال الرسالة")}><svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2Zm8 2L21 3"/></svg></button></form>
+ <footer>{t("Use client requirements only, not personal details.","اكتب احتياج العميل فقط، بدون بيانات شخصية.")}</footer></section>}
+ </div>;
+}

@@ -7,6 +7,7 @@ import { readWorkspaceRoute,workspaceHref,workspaceProject,type WorkspaceRoute }
 import { Sidebar } from "@/components/Sidebar";
 import {PwaInstall} from "@/components/PwaInstall";
 import {marketingOnlyProjects} from "@/lib/marketing-catalog";
+import {FloatingAssistant} from "@/components/FloatingAssistant";
 import {BudgetSearch} from "@/components/BudgetSearch";
 import {ProjectHub} from "@/components/ProjectHub";
 import Studio from "@/components/Studio";
@@ -106,6 +107,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     return () => controller.abort();
   }, [retryKey, landingOnly]);
 
+  function renderWorkspace(){
   if (bootstrap && route) {
     if(route.view==="search")return <div onClickCapture={workspaceClick}><BudgetSearch key={route.projectId} projects={bootstrap.projects} email={bootstrap.email} activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:""}/></div>;
     const library=route.view==="marketing"?marketingOnlyProjects.find(p=>p.id===route.projectId):undefined;
@@ -152,6 +154,8 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
       }</p>}
     </div>
   </main>;
+  }
+  return <>{renderWorkspace()}{bootstrap&&route&&<FloatingAssistant activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:lastProject.current} projectNames={bootstrap.projects} onNavigate={navigate}/>}</>;
 }
 
 /** One live inventory poll per selected project, reused across both views. */
