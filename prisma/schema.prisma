@@ -126,3 +126,12 @@ model Offer {
   project           Project  @relation(fields: [projectId], references: [id])
   @@index([userId, issuedAt])
 }
+
+model MarketingLibraryOverride {
+ projectId String
+ driveId String
+ hidden Boolean @default(false)
+ asset Json?
+ updatedAt DateTime @default(now()) @db.Timestamptz(6)
+ @@id([projectId, driveId])
+}

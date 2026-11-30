@@ -1,9 +1,9 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {Sidebar} from "@/components/Sidebar";
 import {useLanguage} from "@/components/LanguageProvider";
 import {projectSummary} from "@/lib/project-summary";
-import {projectAssets,marketingFolders,type MarketingAsset} from "@/lib/marketing-catalog";
+import {marketingFolders,type MarketingAsset} from "@/lib/marketing-catalog";
 import type {useLiveInventory} from "@/hooks/useLiveInventory";
 type Plan={id:string;name:string;months:number;downPaymentPct:string;maintenancePct:string;installmentIntervalMonths?:number;discountPct?:string};
 type Project={id:string;name:string;paymentPlans:Plan[]};
@@ -11,7 +11,13 @@ export function ProjectHub({project,email,inventory,marketing=false,libraryOnly=
  const {language}=useLanguage(),ar=language==="ar",t=(en:string,a:string)=>ar?a:en;
  const stats=useMemo(()=>projectSummary(inventory?.units||[]),[inventory?.units]);
  const [message,setMessage]=useState(""),[sharing,setSharing]=useState("");
- const assets=projectAssets(project.id);
+ const [assets,setAssets]=useState<MarketingAsset[]>([]),[libraryLoading,setLibraryLoading]=useState(false),[libraryError,setLibraryError]=useState(""),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+ if(!marketing)return;
+ const ac=new AbortController();setAssets([]);setLibraryLoading(true);setLibraryError("");
+ fetch("/api/marketing?projectId="+encodeURIComponent(project.id),{cache:"no-store",signal:ac.signal}).then(async r=>{if(!r.ok)throw Error("Library unavailable");const b=await r.json();if(!Array.isArray(b.assets))throw Error("Invalid library");if(!ac.signal.aborted)setAssets(b.assets);}).catch(()=>{if(!ac.signal.aborted)setLibraryError("unavailable");}).finally(()=>{if(!ac.signal.aborted)setLibraryLoading(false);});
+ return()=>ac.abort();
+ },[project.id,marketing,retry]);
  const [kind,setKind]=useState<"all"|"image"|"pdf"|"video"|"design">("all"),[query,setQuery]=useState(""),[page,setPage]=useState(1),[folder,setFolder]=useState("");
  const folders=[...new Set(assets.map(a=>a.folder).filter((v):v is string=>!!v))].sort();
  const matches=assets.filter(a=>(kind==="all"||a.kind===kind)&&(!folder||a.folder===folder)&&[a.en,a.ar,a.filename,a.folder||""].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
@@ -44,7 +50,8 @@ export function ProjectHub({project,email,inventory,marketing=false,libraryOnly=
  <a className="workspace-back" href={email==="Private link access"?"/shared":"/studio"}>{t("All projects","كل المشاريع")} ↗</a>
  <section className="dashboard-hero"><div className="hero-content"><div className="eyebrow">{t("PROJECT WORKSPACE","مساحة عمل المشروع")}</div><h1>{project.name}</h1><p>{marketing?t("Original project materials, ready to view and share.","مواد المشروع الأصلية للعرض والمشاركة."):t("Live availability, unit sizes, prices and payment plans in one place.","الإتاحات والأسعار والمساحات وأنظمة السداد في مكان واحد.")}</p></div></section>
  {!libraryOnly&&<nav className="project-tabs" aria-label={t("Project sections","أقسام المشروع")}><a href={base+"&view=overview"} aria-current={!marketing?"page":undefined}>{t("Overview","نظرة عامة")}</a><a href={base}>{t("Offer studio","الأوفرات")}</a><a href={"/plans?projectId="+encodeURIComponent(project.id)}>{t("Interactive plans","المخطط التفاعلي")}</a><a href={base+"&view=marketing"} aria-current={marketing?"page":undefined}>{t("Marketing library","المكتبة التسويقية")}</a></nav>}
- {marketing?<><div className="dashboard-section"><h2>{t("Marketing library","المكتبة التسويقية")}</h2><span>{assets.length} {t("materials","ملفات")}</span></div>
+ {marketing?<><div className="dashboard-section"><h2>{t("Marketing library","المكتبة التسويقية")}</h2><span>{libraryLoading?"…":assets.length} {t("materials","ملفات")}</span></div>
+ {libraryLoading&&<p role="status" className="muted">{t("Loading materials…","جاري تحميل المكتبة…")}</p>}{libraryError&&<div className="notice" role="alert">{t("Could not load library","تعذر تحميل المكتبة")} <button className="btn soft" onClick={()=>setRetry(v=>v+1)}>{t("Retry","إعادة المحاولة")}</button></div>}
  {message&&<p role="status" className="notice">{message}</p>}
  <div className="marketing-toolbar"><div className="marketing-filters">{(["all","image","pdf","video","design"] as const).filter(k=>k==="all"||assets.some(a=>a.kind===k)).map(k=><button key={k} type="button" className={"btn "+(kind===k?"":"soft")} aria-pressed={kind===k} onClick={()=>{setKind(k);setPage(1);}}>{k==="all"?t("All","الكل"):k==="image"?t("Images","الصور"):k==="pdf"?t("Documents","البروشورات والمستندات"):k==="video"?t("Videos","الفيديوهات"):t("Design files","ملفات التصميم")} ({assets.filter(a=>k==="all"||a.kind===k).length})</button>)}</div>
  <div className="twofields"><input className="field" aria-label={t("Search materials","البحث في المواد")} placeholder={t("Search by file or folder name","ابحث باسم الملف أو المجلد")} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/><select className="field" aria-label={t("Folder","المجلد")} value={folder} onChange={e=>{setFolder(e.target.value);setPage(1);}}><option value="">{t("All folders","كل المجلدات")}</option>{folders.map(f=><option key={f}>{f}</option>)}</select></div>
@@ -53,7 +60,7 @@ export function ProjectHub({project,email,inventory,marketing=false,libraryOnly=
  {previewable(a)?<a className="marketing-image-link" target="_blank" rel="noopener noreferrer" href={a.direct?driveView(a):assetUrl(a)}><img src={assetUrl(a)+(a.direct?"&preview=1":"")} alt={a.filename} loading="lazy" decoding="async" onError={e=>{e.currentTarget.style.display="none";}}/><span className="marketing-image-fallback">{t("View image","عرض الصورة")}</span></a>:<a className="marketing-pdf" target="_blank" rel="noopener noreferrer" href={a.direct?driveView(a):assetUrl(a)}>{a.kind==="video"?"▶":a.kind==="image"?t("Image","صورة"):a.kind==="design"?"AI":"PDF"}</a>}
  <h2 title={a.filename}>{ar?a.ar:a.en}</h2>{(a.folder||a.size)?<small className="muted">{a.folder||t("Project folder","مجلد المشروع")}{a.size?" · "+(a.size/1048576).toFixed(1)+" MB":""}</small>:null}
  <div className="actionline"><a className="btn soft" target="_blank" rel="noopener noreferrer" href={a.direct?driveView(a):assetUrl(a)}>{a.kind==="video"?t("Play","تشغيل"):t("View","عرض")}</a>{a.direct?<a className="btn outline" target="_blank" rel="noopener noreferrer" href={driveDownload(a)}>{t("Download","تنزيل")}</a>:<a className="btn outline" download={a.filename} href={assetUrl(a,true)}>{t("Download","تنزيل")}</a>}<button className="btn" type="button" disabled={!!sharing} onClick={()=>void share(a)}>{sharing===a.key?t("Preparing…","جاري التجهيز…"):t("Share","مشاركة")}</button></div></article>)}</div>
- {!matches.length&&<section className="panel">{assets.length?t("No matching files.","لا توجد ملفات مطابقة."):t("No verified marketing files have been linked for this project yet.","لم يتم ربط ملفات تسويقية مؤكدة لهذا المشروع بعد.")}</section>}
+ {!libraryLoading&&!libraryError&&!matches.length&&<section className="panel">{assets.length?t("No matching files.","لا توجد ملفات مطابقة."):t("No verified marketing files have been linked for this project yet.","لم يتم ربط ملفات تسويقية مؤكدة لهذا المشروع بعد.")}</section>}
  {matches.length>pageSize&&<div className="marketing-pagination"><button type="button" className="btn soft" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>{t("Previous","السابق")}</button><span>{page} / {Math.ceil(matches.length/pageSize)}</span><button type="button" className="btn soft" disabled={page*pageSize>=matches.length} onClick={()=>setPage(p=>p+1)}>{t("Next","التالي")}</button></div>}
  <p className="muted">{t("Original files are preserved. Drive access rules still apply to shared links. Financial workbooks are excluded.","الملفات الأصلية محفوظة. روابط المشاركة تخضع لصلاحيات Drive. شيتات البيانات المالية خارج المكتبة.")}</p></>:<>
  <div className="dashboard-section"><h2>{t("Live inventory","المخزون المباشر")}</h2><button className="btn soft" disabled={!inventory||inventory.refreshing} onClick={()=>void inventory?.refresh()}>{t("Refresh","تحديث")}</button></div>
