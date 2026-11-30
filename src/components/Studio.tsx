@@ -22,7 +22,7 @@ function nicePrice(value: string) {
   const x = Number(value.replace(/[,\s]/g, ""));
   return Number.isFinite(x) && x > 0 ? x.toLocaleString("en-EG") + " EGP" : value || "—";
 }
-export default function Studio({ projects, email, initialProjectId, onProjectChange, inventory, requestedUnitCode="", requestedUnitFloor="" }: { projects: Project[]; email: string; initialProjectId: string; onProjectChange:(id:string)=>void; inventory:ReturnType<typeof useLiveInventory>; requestedUnitCode?:string;requestedUnitFloor?:string }) {
+export default function Studio({ projects, email, initialProjectId, onProjectChange, inventory, requestedUnitCode="", requestedUnitFloor="", requestedPlanId="" }: { projects: Project[]; email: string; initialProjectId: string; onProjectChange:(id:string)=>void; inventory:ReturnType<typeof useLiveInventory>; requestedUnitCode?:string;requestedUnitFloor?:string;requestedPlanId?:string }) {
   const { tr } = useLanguage();
   const projectId=initialProjectId;
   const setProjectId=onProjectChange;
@@ -30,7 +30,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
   const [floorNumber, setFloorNumber] = useState("");
   const [selected, setSelected] = useState("");
   const defaultPlans=(id:string)=>id==="kawn"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>["kawn-125-80m","kawn-5-7y","kawn-10-9y","kawn-15-10y"].includes(p.id)).map(p=>p.id):id==="vida"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>isVidaWorkbookPlanId(p.id)).map(p=>p.id):[];
-  const [chosenPlans, setChosenPlans] = useState<string[]>(()=>defaultPlans(projectId));
+  const [chosenPlans, setChosenPlans] = useState<string[]>(()=>projects.find(p=>p.id===projectId)?.paymentPlans.some(p=>p.id===requestedPlanId)?[requestedPlanId]:defaultPlans(projectId));
   const [generating, setGenerating] = useState(false);
   const [offerError,setOfferError] = useState("");
   const [search, setSearch] = useState("");

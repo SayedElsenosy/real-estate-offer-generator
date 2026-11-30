@@ -42,6 +42,11 @@ const PROJECT_TYPE_COLUMNS: Record<string, { index: number; headers: string[] }>
 
 export function unitTypeColumnForProject(headers: readonly string[], projectName: string): number {
   const key = projectName.normalize("NFKC").toLowerCase().replace(/[\s_-]+/g,"");
+  // Current residential sheets distinguish architectural TYPE from actual Unit Type.
+  if(key==="vida"||key==="aqmar"){
+    const hits=headers.flatMap((h,i)=>normalizeHeader(h)==="unittype"?[i]:[]);
+    if(hits.length===1)return hits[0];if(hits.length>1)return -1;
+  }
   const known = PROJECT_TYPE_COLUMNS[key];
   if (known && known.headers.includes(normalizeHeader(headers[known.index] || ""))) {
     return known.index;
