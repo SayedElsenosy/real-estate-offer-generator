@@ -53,12 +53,12 @@ export function searchProject(project:BudgetProject,units:BudgetUnit[],c:BudgetC
  if(c.minArea!==null&&area<c.minArea||c.maxArea!==null&&area>c.maxArea)continue;
  for(const p of project.paymentPlans){
  const interval=p.installmentIntervalMonths===3?3:1,desired=c.frequency==="quarterly"?3:1;
- if(!c.equivalent&&interval!==desired||c.minYears!==null&&p.months<c.minYears*12)continue;
+ if(c.frequency!=="any"&&!c.equivalent&&interval!==desired||c.minYears!==null&&p.months<c.minYears*12)continue;
  try{
  const s=budgetSchedule(project.id,u,p,date),peaks=paymentPeaks(s);
  const cost=desired===3?peaks.quarterly:interval===3?Math.ceil(peaks.quarterly/3):peaks.monthly;
  if(c.maxDown!==null&&cents(s.downPayment)>Math.floor(c.maxDown*100+.00001)||c.maxPayment!==null&&cost>Math.floor(c.maxPayment*100+.00001)||c.maxPrice!==null&&cents(s.totalPrice)>Math.floor(c.maxPrice*100+.00001))continue;
- results.push({projectId:project.id,projectName:project.name,code:u.code,floor:u.floor,area:u.area,type:u.type,planId:p.id,planName:p.name,price:s.totalPrice,listPrice:s.originalPrice,down:s.downPayment,maintenance:s.maintenance,secondDown:s.secondDownPayment,months:s.durationMonths,interval:s.installmentIntervalMonths,peakPayment:(interval===3?peaks.quarterly:peaks.monthly)/100,budgetPayment:cost/100,equivalent:interval!==desired,lastReadAt});
+ results.push({projectId:project.id,projectName:project.name,code:u.code,floor:u.floor,area:u.area,type:u.type,planId:p.id,planName:p.name,price:s.totalPrice,listPrice:s.originalPrice,down:s.downPayment,maintenance:s.maintenance,secondDown:s.secondDownPayment,months:s.durationMonths,interval:s.installmentIntervalMonths,peakPayment:(interval===3?peaks.quarterly:peaks.monthly)/100,budgetPayment:cost/100,equivalent:c.frequency!=="any"&&interval!==desired,lastReadAt});
  }catch{invalid++;}
  }
  }

@@ -10,6 +10,8 @@ const good=searchProject(p,[u,{...u,code:"reserved",status:"Reservation"}],c,d,1
 assert.equal(good.results.length,1);assert.equal(good.results[0].down,"305600.00");assert.equal(good.results[0].peakPayment,305600);assert.equal(good.results[0].maintenance,"488960.00");
 assert.equal(searchProject(p,[u],{...c,maxPayment:200000},d,1).results.length,0);
 assert.equal(searchProject(p,[u],{...c,frequency:"monthly"},d,1).results.length,0);
+assert.equal(searchProject(p,[u],{...c,frequency:"any",maxPayment:null},d,1).results.length,1);
+assert.equal(budgetCriteria.safeParse({...c,frequency:"any"}).success,false);
 assert.equal(searchProject(p,[u],{...c,frequency:"monthly",equivalent:true,maxPayment:101866.67},d,1).results.length,1);
 assert.equal(searchProject(p,[u,u],c,d,1).results.length,0);
 assert.equal(searchProject(p,[u],{...c,category:"clinic"},d,1).results.length,0);
