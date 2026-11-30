@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import ArchitecturalPlan from "@/components/ArchitecturalPlan";
+import { useLiveInventory } from "@/hooks/useLiveInventory";
+import { readWorkspaceRoute,workspaceHref,workspaceProject,type WorkspaceRoute } from "@/lib/workspace-navigation";
 import { Sidebar } from "@/components/Sidebar";
 import Studio from "@/components/Studio";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -15,11 +17,41 @@ const RETRY_DELAYS_MS = [0, 400, 1200] as const;
 // Retry only transient Worker failures. Never retry unauthorized access,
 // cache personal project data publicly or expose OAuth/Drive credentials.
 export default function StudioBootstrap({ landingOnly = false }: { landingOnly?: boolean } = {}) {
-  const router = useRouter();
+
   const { language } = useLanguage();
   const [retryKey, setRetryKey] = useState(0);
-  const [requestedId, setRequestedId] = useState<string | null>(null);
-  useEffect(() => { setRequestedId(landingOnly ? "" : new URLSearchParams(window.location.search).get("projectId") || ""); }, [landingOnly]);
+  const [route,setRoute]=useState<WorkspaceRoute|null>(null);
+  const lastProject=useRef("");
+  useEffect(()=>{
+    const sync=()=>setRoute(readWorkspaceRoute(window.location.pathname,window.location.search));
+    sync();window.addEventListener("popstate",sync);
+    return()=>window.removeEventListener("popstate",sync);
+  },[]);
+  function navigate(href:string,replace=false){
+    const url=new URL(href,window.location.origin);
+    if(url.origin!==window.location.origin)return;
+    const next=readWorkspaceRoute(url.pathname,url.search);
+    if(next.projectId)lastProject.current=next.projectId;
+    if(url.pathname+url.search!==window.location.pathname+window.location.search){
+      if(replace)window.history.replaceState(null,"",url.pathname+url.search);
+      else window.history.pushState(null,"",url.pathname+url.search);
+    }
+    setRoute(next);
+    if(!replace)window.scrollTo({top:0,behavior:"instant"});
+  }
+  function workspaceClick(e:MouseEvent<HTMLDivElement>){
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const link=(e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if(!link||link.download||link.hasAttribute("download")||(link.target&&link.target!=="_self"))return;
+    const url=new URL(link.href,window.location.origin);
+    if(url.origin!==window.location.origin||!["/studio","/plans","/shared"].includes(url.pathname)||url.hash)return;
+    e.preventDefault();e.stopPropagation();
+    const key=link.dataset.navKey;
+    if((key==="plans"||key==="studio")&&!url.searchParams.has("projectId")&&lastProject.current){
+      url.searchParams.set("projectId",lastProject.current);
+    }
+    navigate(url.pathname+url.search);
+  }
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [error, setError] = useState("");
 
@@ -40,7 +72,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
             signal: controller.signal
           });
           if (response.status === 401) {
-            router.replace("/");
+            window.location.replace(landingOnly ? "/access" : "/");
             return;
           }
           if (!response.ok) {
@@ -61,23 +93,22 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
         } catch {
           if (controller.signal.aborted) return;
           if (attempt + 1 === RETRY_DELAYS_MS.length) {
-            setError(language === "ar"
-              ? "تعذر تحميل المشاريع. تأكد من الاتصال وحاول مرة أخرى."
-              : "Unable to load projects. Check your connection and try again.");
+            setError("workspace-unavailable");
           }
         }
       }
     }
     void load();
     return () => controller.abort();
-  }, [language, retryKey, router]);
+  }, [retryKey, landingOnly]);
 
-  if (bootstrap && requestedId !== null) {
-    const chosen = bootstrap.projects.find(p => p.id === requestedId);
-    if (chosen) return <Studio key={chosen.id} projects={bootstrap.projects} email={bootstrap.email} initialProjectId={chosen.id} />;
+  if (bootstrap && route) {
+    const projectId=workspaceProject(route,bootstrap.projects.map(p=>p.id),lastProject.current);
+    const chosen=bootstrap.projects.find(p=>p.id===projectId);
+    if(chosen&&route.view!=="home")return <div onClickCapture={workspaceClick}><WorkspaceProject key={chosen.id} bootstrap={bootstrap} projectId={chosen.id} route={route} onProjectChange={id=>navigate(workspaceHref(route.view,id))}/></div>;
     const ar = language === "ar";
     const palettes = ["mint", "sand", "blue", "rose", "sage"];
-    return <div className="shell workspace-home">
+    return <div onClickCapture={workspaceClick}><div className="shell workspace-home">
       <Sidebar active="home" email={bootstrap.email} shared={bootstrap.email === "Private link access"} />
       <main className="main project-dashboard">
         <div className="dashboard-top"><span>OFFER ATELIER / {ar ? "المشاريع" : "WORKSPACE"}</span><span className="live-label"><i/> {ar ? "بيانات مباشرة" : "Live inventory"}</span></div>
@@ -96,13 +127,13 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
         </div>
         {!bootstrap.projects.length && <p className="panel">{ar ? "لا توجد مشاريع متاحة حاليًا." : "No projects available."}</p>}
       </main>
-    </div>;
+    </div></div>;
   }
   return <main className="main" role="status" aria-live="polite">
     <div className="panel" style={{ maxWidth: 680, margin: "56px auto" }}>
       <h1>{language === "ar" ? "استوديو عروض الوحدات" : "Property Offer Studio"}</h1>
       {error ? <>
-        <p className="notice" role="alert">{error}</p>
+        <p className="notice" role="alert">{language==="ar"?"تعذر تحميل المشاريع. تأكد من الاتصال وحاول مرة أخرى.":"Unable to load projects. Check your connection and try again."}</p>
         <button type="button" className="btn gold" onClick={() => {
           setError("");
           setRetryKey(key => key + 1);
@@ -113,4 +144,12 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
       }</p>}
     </div>
   </main>;
+}
+
+/** One live inventory poll per selected project, reused across both views. */
+function WorkspaceProject({bootstrap,projectId,route,onProjectChange}:{bootstrap:Bootstrap;projectId:string;route:WorkspaceRoute;onProjectChange:(id:string)=>void}){
+ const includeFloors=!["cairo-plaza","nasa","vida","kawn"].includes(projectId);
+ const inventory=useLiveInventory(projectId,includeFloors);
+ if(route.view==="plans")return <ArchitecturalPlan email={bootstrap.email} projects={bootstrap.projects} projectId={projectId} onProjectChange={onProjectChange} inventory={inventory}/>;
+ return <Studio key={route.unitCode+"|"+route.unitFloor} email={bootstrap.email} projects={bootstrap.projects} initialProjectId={projectId} onProjectChange={onProjectChange} inventory={inventory} requestedUnitCode={route.unitCode} requestedUnitFloor={route.unitFloor}/>;
 }

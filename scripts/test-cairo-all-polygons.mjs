@@ -46,3 +46,5 @@ execFileSync(process.execPath,["--experimental-strip-types","scripts/test-vida-b
 execFileSync(process.execPath,["--experimental-strip-types","scripts/test-inventory-columns.mjs"],{stdio:"inherit"});
 
 execFileSync(process.execPath,["scripts/test-mobile-navigation.mjs"],{stdio:"inherit"});
+
+execFileSync(process.execPath,["--experimental-strip-types","scripts/test-workspace-navigation.mjs"],{stdio:"inherit"});

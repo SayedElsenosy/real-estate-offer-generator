@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useLiveInventory } from "@/hooks/useLiveInventory";
+import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import Link from "next/link";
 import { Sidebar } from "@/components/Sidebar";
 import { unitKey } from "@/lib/unit-code";
@@ -22,10 +22,11 @@ function nicePrice(value: string) {
   const x = Number(value.replace(/[,\s]/g, ""));
   return Number.isFinite(x) && x > 0 ? x.toLocaleString("en-EG") + " EGP" : value || "—";
 }
-export default function Studio({ projects, email, initialProjectId }: { projects: Project[]; email: string; initialProjectId?: string }) {
+export default function Studio({ projects, email, initialProjectId, onProjectChange, inventory, requestedUnitCode="", requestedUnitFloor="" }: { projects: Project[]; email: string; initialProjectId: string; onProjectChange:(id:string)=>void; inventory:ReturnType<typeof useLiveInventory>; requestedUnitCode?:string;requestedUnitFloor?:string }) {
   const { tr } = useLanguage();
-  const [projectId, setProjectId] = useState(initialProjectId || projects.find(p=>p.id==="cairo-plaza")?.id || projects[0]?.id || "");
-  const {units,loading,refreshing,error,refresh,lastReadAt} = useLiveInventory(projectId);
+  const projectId=initialProjectId;
+  const setProjectId=onProjectChange;
+  const {units,loading,refreshing,error,refresh,lastReadAt} = inventory;
   const [floorNumber, setFloorNumber] = useState("");
   const [selected, setSelected] = useState("");
   const defaultPlans=(id:string)=>id==="kawn"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>["kawn-125-80m","kawn-5-7y","kawn-10-9y","kawn-15-10y"].includes(p.id)).map(p=>p.id):id==="vida"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>isVidaWorkbookPlanId(p.id)).map(p=>p.id):[];
@@ -41,14 +42,11 @@ export default function Studio({ projects, email, initialProjectId }: { projects
   const [inventorySort,setInventorySort]=useState<"code"|"area-asc"|"area-desc"|"price-asc"|"price-desc">("code");
   const [offerLanguage,setOfferLanguage]=useState<"ar"|"en">("ar");
   useEffect(()=>{
-    // Deep-link from an explicitly selected Vida building/floor/unit in plans.
-    const qs=new URLSearchParams(window.location.search);
-    if(qs.get("projectId")!=="vida"||!projects.some(p=>p.id==="vida"))return;
-    const code=qs.get("unitCode")||"";
-    const floor=qs.get("unitFloor")||"";
-    if(!/^\d{1,2}[AB]?[-_ ]T?\d{2,3}$/i.test(code)||floor.length>80)return;
-    setProjectId("vida");setChosenPlans(defaultPlans("vida"));setSelected(code);setFloorNumber(floor);setSearch(code);
-  },[]);
+    if(!requestedUnitCode||requestedUnitCode.length>120||requestedUnitFloor.length>80)return;
+    setSearch(requestedUnitCode);
+    setSelected(requestedUnitCode);
+    setFloorNumber(requestedUnitFloor);
+  },[requestedUnitCode,requestedUnitFloor]);
   const project = projects.find(p => p.id === projectId);
   const unit = units.find(value => value.code === selected && value.floor === floorNumber);
   const selectedPlans=project?.paymentPlans.filter(plan=>chosenPlans.includes(plan.id))||[];
@@ -141,14 +139,15 @@ export default function Studio({ projects, email, initialProjectId }: { projects
     } finally { setGenerating(false); }
   }
   const toggle = (id: string, checked: boolean) => setChosenPlans(ids => checked ? [...ids, id] : ids.filter(x => x !== id));
-  return <div className="shell"><Sidebar active="studio" email={email} shared={email==="Private link access"} /><main className="main">
+  return <div className="shell"><Sidebar active="studio" projectId={projectId} email={email} shared={email==="Private link access"} /><main className="main">
     <a className="workspace-back" href="/studio">{tr("Overview")} <span aria-hidden="true">↗</span></a>
-    <header className="header-line"><div><div className="eyebrow">{tr("OFFER STUDIO / LIVE INVENTORY")}</div><h1>{tr("Build a property offer")}</h1><p className="muted">{tr("Pick a project, inspect a unit and include one or more financial scenarios.")}</p></div>
+    <header className="header-line"><div><div className="eyebrow">{tr("OFFER STUDIO / LIVE INVENTORY")}</div><h1>{project?.name||tr("Build a property offer")}</h1><p className="muted">{tr("Pick a project, inspect a unit and include one or more financial scenarios.")}</p></div>
       <div style={{ minWidth: 230 }}><label className="fieldlabel">{tr("ACTIVE PROJECT")}
         <select className="field" value={projectId} onChange={e => {setProjectId(e.target.value);setSelected("");setFloorNumber("");setChosenPlans(defaultPlans(e.target.value));clearInventoryFilters();}}>
           {projects.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></label></div>
     </header>
+    <div className="actionline" style={{marginBottom:14}}><Link className="btn soft" href={"/plans?projectId="+encodeURIComponent(projectId)}>{tr("Interactive Plans")}</Link><span className="pill">{project?.paymentPlans.length||0} {tr("Payment plan options")}</span></div>
     {(error||offerError) && <div className="notice" role="alert" style={{marginBottom:18}}>{error||offerError}</div>}
     <div className="muted" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:8}}>
       <span>{tr("Auto-refresh every 10 seconds while this tab is open")}</span>

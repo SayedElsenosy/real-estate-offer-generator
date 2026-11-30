@@ -3,9 +3,9 @@ import Link from "next/link";
 import {useLayoutEffect,useRef} from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 
-export function Sidebar({ email, active, shared = false }: { email?: string | null; shared?: boolean; active: "home" | "studio" | "plans" | "admin" }) {
+export function Sidebar({ email, active, shared = false, projectId = "" }: { email?: string | null; shared?: boolean; projectId?:string; active: "home" | "studio" | "plans" | "admin" }) {
   const {language,setLanguage,tr}=useLanguage();
-  const items = [{ href: shared ? "/shared" : "/studio", text: "Overview", key: "home" }, { href: "/studio", text: "Offer Studio", key: "studio" }, { href: "/plans", text: "Interactive Plans", key: "plans" }, { href: "/admin", text: "Workspace Settings", key: "admin" }] as const;
+  const items = [{ href: shared ? "/shared" : "/studio", text: "Overview", key: "home" }, { href: "/studio"+(projectId?"?projectId="+encodeURIComponent(projectId):""), text: "Offer Studio", key: "studio" }, { href: "/plans"+(projectId?"?projectId="+encodeURIComponent(projectId):""), text: "Interactive Plans", key: "plans" }, { href: "/admin", text: "Workspace Settings", key: "admin" }] as const;
   const menuRef=useRef<HTMLElement>(null);
   const indicatorRef=useRef<HTMLSpanElement>(null);
   // Workspace routes may remount this component. Restore the previous

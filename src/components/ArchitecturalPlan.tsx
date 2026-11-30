@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { useLiveInventory } from "@/hooks/useLiveInventory";
+import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import { Sidebar } from "@/components/Sidebar";
 import { CairoPlazaInteractiveMap } from "@/components/CairoPlazaInteractiveMap";
 import { KawnInteractiveMap } from "@/components/KawnInteractiveMap";
@@ -26,13 +26,13 @@ function stateOf(status:string):string{
   const state=inventoryMapState(status);
   return state==="available"?"#32a56f":state==="reserved"?"#efb954":"#94a3b8";
 }
-export default function ArchitecturalPlan({email,projects}:{email:string;projects:Project[]}){
-  const [projectId,setProjectId]=useState(projects.find(p=>p.id==="cairo-plaza")?.id||projects[0]?.id||"");
+export default function ArchitecturalPlan({email,projects,projectId,onProjectChange,inventory}:{email:string;projects:Project[];projectId:string;onProjectChange:(id:string)=>void;inventory:ReturnType<typeof useLiveInventory>}){
+  const setProjectId=onProjectChange;
   const [floorNumber,setFloorNumber]=useState("0");
   const {language} = useLanguage();
   const t=(en:string,ar:string)=>language==="ar"?ar:en;
   const {units:liveUnits,floorPlans,loading,refreshing,error,refresh,lastReadAt} =
-    useLiveInventory(projectId,projectId!=="cairo-plaza"&&projectId!=="nasa"&&projectId!=="vida"&&projectId!=="kawn");
+    inventory;
   const result:Result|null = loading||error ? null : {units:liveUnits,floorPlans};
   const [selected,setSelected]=useState("");
   const [zoom,setZoom]=useState(1);
@@ -55,12 +55,12 @@ export default function ArchitecturalPlan({email,projects}:{email:string;project
   const currentStock=currentMatches.length===1?currentMatches[0]:undefined;
   const box=otherFloor?.viewBox.split(/\s+/).map(Number)||[0,0,1000,700];
   return <div className="shell">
-    <Sidebar active="plans" email={email} shared={email==="Private link access"}/>
+    <Sidebar active="plans" projectId={projectId} email={email} shared={email==="Private link access"}/>
     <main className="main">
       <header className="header-line">
         <div>
           <div className="eyebrow">{t("ENGINEERING / ARCHITECTURAL PLANS","الهندسة / المخططات المعمارية")}</div>
-          <h1>{t("Interactive floor plans","المخططات التفاعلية")}</h1>
+          <h1>{current?.name} — {t("Interactive floor plans","المخططات التفاعلية")}</h1>
           <p className="muted">{t("View engineering floorplans with live unit availability. Select a unit to see its price, area and status.","المخطط الهندسي في الخلفية، وحدود الوحدات فوقه مع حالتها من المخزون المباشر. اضغط على أي وحدة لمشاهدة تفاصيلها.")}</p>
         </div>
         <button type="button" className="btn soft" disabled={loading||refreshing||!projectId}
