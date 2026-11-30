@@ -1,3 +1,4 @@
+import {recordOffer} from "@/lib/activity-store";
 import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -102,6 +103,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     // The studio renders its PDF locally. Prices, availability and financial
     // schedules still come exclusively from the authenticated server checks.
     if (req.headers.get("accept")?.includes("application/json")) {
+      if(!broker)await recordOffer(projectId,unit,plans);
       return NextResponse.json({ offer: common, language }, {
         headers: { "Cache-Control": "private, no-store", ...(broker?{"x-offer-snapshot-sha256":broker.hash}:{}) }
       });
@@ -111,6 +113,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
       : await createPropertyOfferPdf(common);
     // PDF is generated in-memory and streamed directly to the browser.
     // Never persist quotation PDF, unit snapshot, schedules, or quote history.
+    await recordOffer(projectId,unit,plans);
     const safeCode = unit.code.replace(/[^a-z0-9_-]/gi, "_");
     return new Response(new Uint8Array(pdfBytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + (language==="ar"?"Arabic-Offer-":"Offer-") + safeCode + '.pdf"',

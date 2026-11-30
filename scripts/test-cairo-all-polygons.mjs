@@ -58,3 +58,5 @@ execFileSync(process.execPath,["scripts/test-floating-assistant.mjs"],{stdio:"in
 execFileSync(process.execPath,["--experimental-strip-types","scripts/test-assistant-intent.mjs"],{stdio:"inherit"});
 
 execFileSync(process.execPath,["--experimental-strip-types","scripts/test-unit-plan-eligibility.mjs"],{stdio:"inherit"});
+
+execFileSync(process.execPath,["--experimental-strip-types","scripts/test-activity.mjs"],{stdio:"inherit"});

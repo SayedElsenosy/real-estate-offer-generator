@@ -9,7 +9,7 @@ export async function runLiveBudgetSearch(c:BudgetCriteria,signal:AbortSignal,on
  if(!Array.isArray(fresh))throw Error("Invalid project list");
  const selected=scopedProjects(fresh,c);
  if(!selected.length)return {rows:[],failed:[],invalid:0,searched:0,criteria:c,at:Date.now()};
- const date=new Date(),rows:BudgetMatch[]=[],failed:string[]=[];let invalid=0,searched=0;
+ const date=new Date(),rows:BudgetMatch[]=[],failed:string[]=[],checked:string[]=[];let invalid=0,searched=0;
  for(const p of selected){
  signal.throwIfAborted();onProgress?.(p.name);
  try{
@@ -17,8 +17,9 @@ export async function runLiveBudgetSearch(c:BudgetCriteria,signal:AbortSignal,on
  if(!r.ok)throw Error("Inventory unavailable");
  const data=await r.json() as {units:BudgetUnit[];lastReadAt:number};
  if(!Array.isArray(data.units)||!Number.isFinite(data.lastReadAt))throw Error("Invalid inventory");
- const out=searchProject(p,data.units,c,date,data.lastReadAt);rows.push(...out.results);invalid+=out.invalid;searched++;
+ const out=searchProject(p,data.units,c,date,data.lastReadAt);rows.push(...out.results);invalid+=out.invalid;searched++;checked.push(p.id);
  }catch{signal.throwIfAborted();failed.push(p.name);}
  }
+ if(checked.length&&!signal.aborted)void fetch("/api/activity",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"search",criteria:c,projects:checked}),keepalive:true}).catch(()=>{});
  return {rows:sortMatches(rows,c.sort),failed,invalid,searched,criteria:c,at:Date.now()};
 }

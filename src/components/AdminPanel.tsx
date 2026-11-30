@@ -5,6 +5,8 @@ import { Sidebar } from "@/components/Sidebar";
 import { FloorPlanEditor } from "@/components/FloorPlanEditor";
 import { useLanguage } from "@/components/LanguageProvider";
 import {FloatingAssistant} from "@/components/FloatingAssistant";
+import {UsageAnalytics} from "@/components/UsageAnalytics";
+import {InventoryNotifications} from "@/components/InventoryNotifications";
 import {MarketingAdmin} from "@/components/MarketingAdmin";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 
@@ -146,6 +148,8 @@ export default function AdminPanel({ email, projects }: { email: string; project
       <p className="muted" style={{marginTop:12}}>{tr("Share the private link to open the studio and floor plans on another device without Google sign-in. The link does not grant administrator rights.")}</p>
       <ShareLinkButton />
     </details>
+    <UsageAnalytics/>
+    <InventoryNotifications projects={items}/>
     <MarketingAdmin projects={items}/>
     {notice && <div className={"notice" + ((notice.toLowerCase().includes("saved") || notice.startsWith("تم")) ? " good" : "")} style={{marginBottom:20}}>{notice}</div>}
     <div className="panel" style={{marginBottom:20}}><div className="between"><div><div className="eyebrow">{tr("ACTIVE PROJECT")}</div><h2 style={{marginTop:10,marginBottom:0}}>{project?.name || tr("No project")}</h2></div>

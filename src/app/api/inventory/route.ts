@@ -1,3 +1,4 @@
+import {observeInventory} from "@/lib/activity-store";
 import { NextRequest, NextResponse } from "next/server";
 import { readPublicProject } from "@/lib/public-data";
 import { currentUser } from "@/lib/guards";
@@ -34,6 +35,7 @@ export async function GET(req: NextRequest) {
     const { units: sourceUnits, lastReadAt } = await getRecentInventory(
       user.id, project.spreadsheetId, project.sheetRange, project.name
     );
+    await observeInventory(id,JSON.stringify([project.spreadsheetId,project.sheetRange]),lastReadAt,sourceUnits);
     // Keep complete sheet rows server-side, where they are needed only
     // after a unit is selected. Avoid large polling payloads and leaking
     // potentially sensitive columns to every shared visitor.
