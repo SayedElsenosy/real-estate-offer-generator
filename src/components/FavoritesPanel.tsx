@@ -40,7 +40,7 @@ export function FavoritesPanel({onNavigate}:{onNavigate:(href:string)=>void}){
  }catch{if(!ac.signal.aborted){setEntries([]);setError(true);}}finally{running=false;if(!ac.signal.aborted)setLoading(false);}
  }
  void load();const timer=setInterval(()=>void load(),30000);return()=>{ac.abort();clearInterval(timer);};},[open,rowKey,retry]);
- const compared=selected.map(k=>entries.find(e=>favoriteKey(e.ref)===k)).filter((e):e is Entry=>!!e);
+ const compared=selected.filter(k=>rows.some(r=>favoriteKey(r)===k)).map(k=>entries.find(e=>favoriteKey(e.ref)===k)).filter((e):e is Entry=>!!e);
  const money=(v:string|number)=>new Intl.NumberFormat(ar?"ar-EG":"en-EG",{maximumFractionDigits:2}).format(Number(String(v).replace(/[,\s]/g,"")))+" "+t("EGP","جنيه");
  function availablePlans(e:Entry){return e.unit&&isAvailable(e.unit.status)?(e.project?.paymentPlans||[]).filter(p=>isUnitPlanEligible(e.ref.projectId,e.unit!,p)):[];}
  function planFor(e:Entry){const options=availablePlans(e);return options.find(p=>p.id===plans[favoriteKey(e.ref)])||options[0];}

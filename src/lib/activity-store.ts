@@ -4,9 +4,9 @@ import type {BudgetCriteria} from "@/lib/budget-criteria";
 function sql(){const url=process.env.DATABASE_URL;if(!url)throw Error("Database unavailable");return neon(url);}
 const recent=new Map<string,number>();
 export async function observeInventory(projectId:string,source:string,at:number,units:StockUnit[]){
- if((recent.get(projectId)||0)>=at)return;
- try{await sql().query("SELECT atelier_observe_stock($1,$2,$3,$4::jsonb)",[projectId,source,at,JSON.stringify(stockSnapshot(units))]);recent.set(projectId,at);if(recent.size>100)recent.delete(recent.keys().next().value!);}
- catch{console.warn("atelier stock observer unavailable");}
+ if((recent.get(projectId)||0)>=at)return true;
+ try{await sql().query("SELECT atelier_observe_stock($1,$2,$3,$4::jsonb)",[projectId,source,at,JSON.stringify(stockSnapshot(units))]);recent.set(projectId,at);if(recent.size>100)recent.delete(recent.keys().next().value!);return true;}
+ catch{console.warn("atelier stock observer unavailable");return false;}
 }
 export type Notice={id:string;project_id:string;project_name:string;kind:string;unit_code:string;floor:string;old_value:string|null;new_value:string|null;created_at:string};
 export async function readNotices(){
