@@ -19,8 +19,8 @@ async function record(rows:Metric[]){
  ON CONFLICT(day,metric,project_id,dimension,value) DO UPDATE SET total=atelier_usage_daily.total+EXCLUDED.total`,[JSON.stringify(rows)]);}catch{console.warn("atelier analytics unavailable");}
 }
 const m=(metric:string,project_id="",dimension="",value=""):Metric=>({metric,project_id,dimension,value});
-export async function recordOffer(projectId:string,unit:{type?:string;area:string},plans:{id:string;name:string}[]){
- await record([m("offer",projectId),m("offer",projectId,"activity",(unit.type||"unknown").slice(0,80)),m("offer",projectId,"area",areaBand(Number(unit.area.replace(/[,\s]/g,"")))),...plans.map(p=>m("offer",projectId,"plan",p.name.slice(0,120)))]);
+export async function recordOffer(projectId:string,unit:{type?:string;area:string;code:string;floor:string},plans:{id:string;name:string}[]){
+ await record([m("offer",projectId),m("offer",projectId,"unit",unit.code.slice(0,100)+" · "+unit.floor.slice(0,50)),m("offer",projectId,"activity",(unit.type||"unknown").slice(0,80)),m("offer",projectId,"area",areaBand(Number(unit.area.replace(/[,\s]/g,"")))),...plans.map(p=>m("offer",projectId,"plan",p.name.slice(0,120)))]);
 }
 export async function recordSearch(c:BudgetCriteria,projects:string[]){
  await record([m("search"),m("search","","activity",c.category),m("search","","down",budgetBand(c.maxDown)),m("search","","payment_"+c.frequency,budgetBand(c.maxPayment)),...projects.map(id=>m("search",id,"project",""))]);
@@ -31,5 +31,6 @@ export async function recordBrowser(id:string){
 export async function readAnalytics(days:number){
  const rows=await sql().query(`SELECT a.metric,a.project_id,coalesce(p.name,a.project_id) AS project_name,a.dimension,a.value,sum(a.total)::int AS total FROM atelier_usage_daily a LEFT JOIN "Project" p ON p.id=a.project_id WHERE a.day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1) GROUP BY a.metric,a.project_id,p.name,a.dimension,a.value ORDER BY total DESC`,[days]);
  const browsers=await sql().query("SELECT day::text,count(*)::int AS total FROM atelier_browser_daily WHERE day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1) GROUP BY day ORDER BY day DESC",[days]);
- return {rows,browsers};
+ const unique=await sql().query("SELECT count(DISTINCT browser_id)::int AS total FROM atelier_browser_daily WHERE day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1)",[days]) as {total:number}[];
+ return {rows,browsers,uniqueBrowsers:unique[0]?.total||0};
 }

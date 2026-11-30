@@ -45,5 +45,4 @@ BEGIN
  IF (to_jsonb(NEW)-'updatedAt') IS DISTINCT FROM (to_jsonb(OLD)-'updatedAt') THEN INSERT INTO atelier_notifications(project_id,kind,old_value,new_value) VALUES(NEW."projectId",'plan_changed',OLD.name,NEW.name); END IF; RETURN NEW;
  END IF;
 END $$;
-DROP TRIGGER IF EXISTS atelier_plan_notice_trigger ON "PaymentPlan";
-CREATE TRIGGER atelier_plan_notice_trigger AFTER INSERT OR UPDATE OR DELETE ON "PaymentPlan" FOR EACH ROW EXECUTE FUNCTION atelier_plan_notice();
+CREATE OR REPLACE TRIGGER atelier_plan_notice_trigger AFTER INSERT OR UPDATE OR DELETE ON "PaymentPlan" FOR EACH ROW EXECUTE FUNCTION atelier_plan_notice();

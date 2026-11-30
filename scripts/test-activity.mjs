@@ -8,3 +8,7 @@ const read=p=>fs.readFileSync("src/"+p,"utf8");
 assert.match(read("app/api/inventory/route.ts"),/await observeInventory/);assert.match(read("app/api/admin/analytics/route.ts"),/await currentAdmin/);assert.match(read("lib/issue-offer.ts"),/await recordOffer/);assert.match(read("components/StudioBootstrap.tsx"),/<InventoryNotifications/);
 assert.match(read("lib/live-budget-client.ts"),/kind:"search",criteria:c,projects:checked/);
 console.log("PASS stock snapshot normalization, ambiguous unit guard, aggregate analytics, owner access and notification integration");
+
+assert.match(read("components/InventoryNotifications.tsx"),/atelier-browser-identity-v1/);
+assert.match(read("lib/activity-store.ts"),/count\(DISTINCT browser_id\)/);
+assert.match(read("components/UsageAnalytics.tsx"),/data.uniqueBrowsers/);

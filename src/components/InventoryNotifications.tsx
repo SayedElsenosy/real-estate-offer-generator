@@ -22,11 +22,18 @@ export function InventoryNotifications({projects,onNavigate,home=false}:{project
  try{for(const id of JSON.parse(key) as string[]){if(ac.signal.aborted)return;await fetch("/api/inventory?"+new URLSearchParams({projectId:id,includeFloors:"0"}),{cache:"no-store",signal:ac.signal}).catch(()=>{});}await feed();}finally{running.current=false;}
  }
  void feed();const f=setInterval(()=>{if(document.visibilityState==="visible")void feed();},30000);const s=setInterval(()=>void scan(),180000);
+ async function registerBrowser(){
+ if(ac.signal.aborted||document.visibilityState==="hidden")return;
  const day=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
- const daily=readLocal<{day:string;id:string;sent?:boolean}|null>("atelier-activity-browser",null);
- const browser=daily?.day===day?daily:{day,id:crypto.randomUUID()};
- if(!browser.sent){save("atelier-activity-browser",browser);void fetch("/api/activity",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"browser",id:browser.id}),signal:ac.signal}).then(r=>{if(r.ok)save("atelier-activity-browser",{...browser,sent:true});}).catch(()=>{});}
- return()=>{ac.abort();clearInterval(f);clearInterval(s);};
+ let browser=readLocal<{id:string;sentDay?:string}|null>("atelier-browser-identity-v1",null);
+ if(!browser||!(/^[0-9a-f-]{36}$/i.test(browser.id))){browser={id:crypto.randomUUID()};save("atelier-browser-identity-v1",browser);}
+ if(browser.sentDay===day)return;
+ try{const r=await fetch("/api/activity",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"browser",id:browser.id}),signal:ac.signal});if(r.ok)save("atelier-browser-identity-v1",{id:browser.id,sentDay:day});}catch{}
+ }
+ void registerBrowser();const activityTimer=setInterval(()=>void registerBrowser(),60000);
+ const wake=()=>{if(document.visibilityState==="visible"){void registerBrowser();void feed();}};
+ document.addEventListener("visibilitychange",wake);
+ return()=>{ac.abort();clearInterval(f);clearInterval(s);clearInterval(activityTimer);document.removeEventListener("visibilitychange",wake);};
  },[key]);
  const match=(n:Notice)=>follows.some(f=>f.project===n.project_id&&(!f.unit||f.unit.toUpperCase()===n.unit_code.toUpperCase()&&(!f.floor||f.floor===n.floor)));
  const visible=notices.filter(n=>!only||match(n)),unread=visible.filter(n=>!seen.includes(n.id)).length;
