@@ -1,5 +1,6 @@
 import { readGoogleAccount, saveGoogleAccessToken } from "@/lib/public-data";
 import { getExcelInventory } from "@/lib/excel-inventory";
+import { kawnRowBelongs } from "@/lib/kawn-inventory-scope";
 import { unitTypeColumnForProject } from "@/lib/unit-type";
 import type { CairoFoodPricing } from "@/lib/cairo-food-pricing";
 
@@ -205,12 +206,14 @@ export async function getLiveInventory(
   const headers = headersRaw.map(String);
   const columns = getColumns(projectName, headers);
   const typeColumn = unitTypeColumnForProject(headers,projectName);
+  const kawnProjectColumn = projectName.trim().toLowerCase()==="kawn" ? headers.findIndex(h=>["project","projectname","المشروع"].includes(normalize(h))) : -1;
   if (Object.values(columns).some(index => index < 0))
     throw new Error("Sheet must include Unit Code, Total Price, Area, Floor and Status columns.");
   const unique = new Map<string, InventoryUnit>();
   for (const row of rows) {
     const cell = (column: number): string =>
       column < 0 ? "" : String(row[column] ?? "").trim();
+    if(kawnProjectColumn>=0&&!kawnRowBelongs(cell(kawnProjectColumn)))continue;
     const code = cell(columns.code);
     if (!code) continue;
     const rawPrice = cell(columns.price);

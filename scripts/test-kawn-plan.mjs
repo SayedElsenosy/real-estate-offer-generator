@@ -14,3 +14,10 @@ assert.match(read("lib/kawn-offer-location.ts"),/method==="source-label"/);
 assert.match(read("lib/workers-pdf.ts"),/drawKawnPdfLocation\(pdf,map,kawnLocation\)/);
 assert.match(read("lib/arabic-pdf.ts"),/drawKawnPdfLocation\(pdf,planPage,kawnLocation\)/);
 console.log("PASS Kawn 8 private original floor sources, floor aliases, live overlays, cautious PDF mapping");
+
+import {kawnRowBelongs} from "../src/lib/kawn-inventory-scope.ts";
+assert.equal(kawnRowBelongs("KAWN"),true);
+assert.equal(kawnRowBelongs(" kawn "),true);
+assert.equal(kawnRowBelongs("PANORAMA"),false);
+assert.match(read("lib/sheets.ts"),/!kawnRowBelongs\(cell\(kawnProjectColumn\)\)/);
+console.log("PASS Kawn inventory excludes explicitly foreign project rows without modifying source sheet");
