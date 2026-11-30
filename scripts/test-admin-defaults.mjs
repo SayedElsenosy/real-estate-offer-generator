@@ -39,9 +39,9 @@ assert.match(shared,/fetch\("\/api\/access"/,"Shared portal must verify its cook
 assert.match(shared,/data\.active/,"Shared portal must reject visitors without permission.");
 assert.doesNotMatch(shared,/signOut|Sign out/,"Shared portal must not offer owner logout.");
 assert.match(entry,/location\.replace\("\/shared"\)/,"Access links must enter shared portal.");
-assert.match(sidebar,/href: shared \? "\/shared" : "\/"/,
+assert.match(sidebar,/href: shared \? "\/shared" : "\/studio"/,
   "Shared sidebar overview must not route users back to the owner homepage.");
-assert.match(sidebar,/href=\{shared \? "\/shared" : "\/"\}/,
+assert.match(sidebar,/href=\{shared \? "\/shared" : "\/studio"\}/,
   "Shared brand link must not route users back to the owner homepage.");
 
 assert.match(admin,/items\.find\(p=>p\.id==="cairo-plaza"\)\?\.id\s*\|\|\s*items\[0\]/);
