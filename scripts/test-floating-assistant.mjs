@@ -20,3 +20,7 @@ console.log("PASS floating authenticated AI chat across workspace and admin, bou
 assert.match(read("lib/live-budget-client.ts"),/const selected=scopedProjects\(fresh,c\)/);
 assert.match(chat,/needsQualification\(c\)/);
 assert.match(chat,/عرض كل المتاح بدون ميزانية/);
+
+assert.match(chat,/أنا رفيق، المساعد الذكي بتاعك، في خدمتك في أي وقت/);
+assert.match(chat,/src="\/rafiq-avatar.svg"/);
+assert.match(css,/\.rafiq-greeting\{position:absolute/);

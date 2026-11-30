@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import Link from "next/link";
 import { Sidebar } from "@/components/Sidebar";
+import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import { unitKey } from "@/lib/unit-code";
 import { useLanguage } from "@/components/LanguageProvider";
 import { calculateSchedule, type PaymentTerms } from "@/lib/payment";
@@ -49,7 +50,9 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
   },[requestedUnitCode,requestedUnitFloor]);
   const project = projects.find(p => p.id === projectId);
   const unit = units.find(value => value.code === selected && value.floor === floorNumber);
-  const selectedPlans=project?.paymentPlans.filter(plan=>chosenPlans.includes(plan.id))||[];
+  const eligiblePlans=project?.paymentPlans.filter(plan=>!unit||isUnitPlanEligible(projectId,unit,plan))||[];
+  const selectedPlans=eligiblePlans.filter(plan=>chosenPlans.includes(plan.id));
+  const selectedPlanIds=selectedPlans.map(p=>p.id);
   const schedules=useMemo(()=>{
     if(!unit||!selectedPlans.length)return {rows:[] as ReturnType<typeof calculateSchedule>[],error:""};
     try{
@@ -113,13 +116,13 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
     setFloorNumber(match.floor);
   }
   async function issueOffer() {
-    if (!unit || !chosenPlans.length || generating) return;
+    if (!unit || !selectedPlanIds.length || generating) return;
     if(schedules.error){setOfferError(schedules.error);return;}
     setGenerating(true); setOfferError("");
     try {
       const response = await fetch("/api/offers", { method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ projectId, unitCode: unit.code, unitFloor: unit.floor, planIds: chosenPlans,language:offerLanguage }) });
+        body: JSON.stringify({ projectId, unitCode: unit.code, unitFloor: unit.floor, planIds: selectedPlanIds,language:offerLanguage }) });
       if (!response.ok) {
           const message = await response.json().catch(() => null);
           throw new Error(message?.error || "The server could not prepare the offer. Please try again.");
@@ -231,12 +234,12 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
           </> : <p className="muted">{tr("Current price, location and availability appear here once you select a unit.")}</p>}
         </section>
         <section className="panel"><div className="eyebrow">{tr("CUSTOM TERMS")}</div><h2 style={{marginTop:12}}>{tr("Payment plan options")}</h2><p className="muted">{tr("Each selected plan produces its own detailed payment schedule in the proposal PDF.")}</p>
-          {project?.paymentPlans.map(plan => <label className="planrow" key={plan.id}>
-            <input type="checkbox" checked={chosenPlans.includes(plan.id)} disabled={!unit || (chosenPlans.length >= 5 && !chosenPlans.includes(plan.id))}
+          {eligiblePlans.map(plan => <label className="planrow" key={plan.id}>
+            <input type="checkbox" checked={selectedPlanIds.includes(plan.id)} disabled={!unit || (selectedPlanIds.length >= 5 && !selectedPlanIds.includes(plan.id))}
               onChange={event => toggle(plan.id, event.target.checked)} />
             <span><b style={{fontSize:13}}>{plan.name}</b><small style={{display:"block",fontSize:11,marginTop:6,color:"#8390a2"}}>{plan.downPaymentPct}% {tr("Down payment %")}{Number(plan.secondDownPaymentPct)>0?" + "+plan.secondDownPaymentPct+"% "+tr("Second down payment %"):""}{Number(plan.discountPct)>0?" · "+plan.discountPct+"% "+tr("Plan discount %"):""} · {plan.months} {tr("months")} · {tr(plan.installmentIntervalMonths===3?"Quarterly installments":"Monthly payments")} · {plan.maintenancePct}% {tr("Maintenance %")}{plan.deliveryMonths ? " · "+tr("Delivery after")+" "+plan.deliveryMonths+" "+tr("months") : ""}{plan.deliveryCollectionEnabled ? " · "+plan.deliveryCollectionPct+"% "+tr("Paid by delivery") : ""}</small></span>
           </label>)}
-          {!project?.paymentPlans.length && <div className="notice">{tr("No plans yet. An administrator can add a plan (such as 10% down / 80 months) in Workspace Settings.")}</div>}
+          {!eligiblePlans.length && <div className="notice">{tr("No plans yet. An administrator can add a plan (such as 10% down / 80 months) in Workspace Settings.")}</div>}
           {unit && selectedPlans.length>0 && <div style={{marginTop:18}}>
             <h3 style={{marginBottom:8}}>{tr("Live payment schedule preview")}</h3>
             {schedules.error&&<div className="notice" role="alert">{schedules.error}</div>}
@@ -280,7 +283,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
               <option value="en">{tr("English PDF")}</option>
             </select>
           </label>
-          <button className="btn gold" style={{width:"100%",marginTop:18}} disabled={!unit || !isAvailable(unit.status) || !!error || !!schedules.error || loading || chosenPlans.length===0 || generating} onClick={issueOffer}>
+          <button className="btn gold" style={{width:"100%",marginTop:18}} disabled={!unit || !isAvailable(unit.status) || !!error || !!schedules.error || loading || selectedPlanIds.length===0 || generating} onClick={issueOffer}>
             {tr(generating ? "Rendering proposal…" : "Generate premium PDF offer")}
           </button>
           <p className="muted" style={{fontSize:11}}>{tr("The server checks live price and availability again before producing the PDF.")}</p>

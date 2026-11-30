@@ -1,3 +1,4 @@
+import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readPublicProject, readOfferPlans } from "@/lib/public-data";
@@ -56,6 +57,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     if (uniquePlanIds.length !== planIds.length) return NextResponse.json({ error: "Duplicate plan selection" }, { status: 400 });
     const plans = await readOfferPlans(projectId, uniquePlanIds);
     if (plans.length !== uniquePlanIds.length || (broker && !eligibleBrokerPlan(plans[0]))) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
+    if(plans.some(plan=>!isUnitPlanEligible(projectId,unit,plan)))return NextResponse.json({error:language==="ar"?"نظام الـ80 شهر في كايرو بلازا متاح فقط لمحلات الدور الأول والمكاتب والعيادات والمطاعم.":"Cairo Plaza 80-month plan is available only for first-floor shops, offices, clinics and restaurants."},{status:400});
     const date = broker ? brokerDate(broker.day) : new Date();
     const brokerScheduleResult = broker ? brokerSchedule(unit,plans[0],date) : null;
     const schedules = brokerScheduleResult ? [brokerScheduleResult] : plans.map(plan => projectId==="vida" && isVidaWorkbookPlanId(plan.id)

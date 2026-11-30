@@ -1,3 +1,4 @@
+import {isUnitPlanEligible} from "./unit-plan-eligibility.ts";
 import {matchesProject} from "./project-search-scope.ts";
 import {calculateSchedule} from "./payment.ts";
 import {calculateVidaWorkbookSchedule,isVidaWorkbookPlanId} from "./vida-payments.ts";
@@ -54,6 +55,7 @@ export function searchProject(project:BudgetProject,units:BudgetUnit[],c:BudgetC
  const area=n(u.area);if(!Number.isFinite(area)||area<=0||!Number.isFinite(n(u.price))||n(u.price)<=0){invalid++;continue;}
  if(c.minArea!==null&&area<c.minArea||c.maxArea!==null&&area>c.maxArea)continue;
  for(const p of project.paymentPlans){
+ if(!isUnitPlanEligible(project.id,u,p))continue;
  const interval=p.installmentIntervalMonths===3?3:1,desired=c.frequency==="quarterly"?3:1;
  if(c.frequency!=="any"&&!c.equivalent&&interval!==desired||c.minYears!==null&&p.months<c.minYears*12)continue;
  try{

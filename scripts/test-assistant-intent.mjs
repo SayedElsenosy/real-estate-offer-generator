@@ -31,7 +31,7 @@ assert.equal(followupIntent("طيب لو 100 جنيه",state,projects).criteria.
 assert.equal(followupIntent("قسط ١٠٠ ألف في الشهر",state,projects).criteria.maxPayment,100000);
 assert.equal(followupIntent("عايز محل أرضي بمقدم 400 ألف",state,projects),null);
 assert.equal(formatTerm(80,true),"6 سنوات و8 شهور");assert.equal(formatTerm(80,false),"6 years and 8 months");
-const p={id:"cairo-plaza",name:"Cairo Plaza",paymentPlans:[{id:"p",name:"80 months",downPaymentPct:"1.25",maintenancePct:"6",months:80,startOffsetMonths:1,installmentIntervalMonths:1}]};
+const p={id:"cairo-plaza",name:"Cairo Plaza",paymentPlans:[{id:"p",name:"84 months",downPaymentPct:"1.25",maintenancePct:"6",months:84,startOffsetMonths:1,installmentIntervalMonths:1}]};
 const u={code:"shop",floor:"0",price:"4000000",area:"50",status:"Available",type:"Shop"};
 const found=searchProject(p,[u,{...u,code:"office",type:"Office",floor:"2"},{...u,code:"clinic",type:"clinic",floor:"5"},{...u,code:"upper-shop",floor:"1"}],state,new Date("2026-11-30T12:00:00Z"),1);
 assert.deepEqual(found.results.map(r=>r.code),["shop"]);
