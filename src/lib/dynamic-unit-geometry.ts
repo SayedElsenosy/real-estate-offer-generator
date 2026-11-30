@@ -1,6 +1,7 @@
 /** Commercial overlays only; never modify the original engineering drawing.
  * Complete A..N sequences only; reject conflicting or ambiguous live codes.
- * Polygon subdivision uses equal geometric area along the longer bounding axis.
+ * Polygon subdivision always uses vertical cuts (constant X), left to right.
+ * Never fall back to a horizontal cut if vertical subdivision is unsafe.
  */
 type Point=[number,number];
 type Base={code:string;d?:string};
@@ -28,8 +29,7 @@ function clip(p:Point[],axis:0|1,cut:number,low:boolean):Point[]{
 export function equalPolygonParts(d:string,n:number):string[]|null{
  const p=polygon(d);if(!p||n<2||n>12||area(p)<=0)return null;
  const ranges=[0,1].map(a=>[Math.min(...p.map(v=>v[a])),Math.max(...p.map(v=>v[a]))]);
- const first:0|1=ranges[0][1]-ranges[0][0]>=ranges[1][1]-ranges[1][0]?0:1;
- for(const axis of [first,1-first] as (0|1)[]){
+ for(const axis of [0] as const){
   const [min,max]=ranges[axis],total=area(p),cuts:number[]=[];
   for(let i=1;i<n;i++){let l=min,h=max;for(let k=0;k<40;k++){const m=(l+h)/2;if(area(clip(p,axis,m,true))<total*i/n)l=m;else h=m;}cuts.push((l+h)/2);}
   // A cut through more than two boundary edges can yield disconnected
