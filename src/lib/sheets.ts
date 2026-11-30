@@ -20,10 +20,8 @@ export type InventoryUnit = {
   sourceCells?: string[];
 };
 
-export function isAvailable(status: string): boolean {
-  const normalized = String(status).normalize("NFKC").trim().toLowerCase().replace(/\s+/g, "");
-  return ["available", "avail", "for sale", "forsale", "متاح", "متاحة", "متوفر", "متوفرة"].includes(normalized);
-}
+import {isAvailable} from "@/lib/availability";
+export {isAvailable} from "@/lib/availability";
 
 let inventoryToken: { email: string; token: string; expiresAt: number } | undefined;
 

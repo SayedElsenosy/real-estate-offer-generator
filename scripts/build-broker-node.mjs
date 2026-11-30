@@ -1,0 +1,9 @@
+import {build} from 'esbuild';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const target=process.argv[2];if(!target)throw Error('Pass destination directory');await mkdir(target,{recursive:true});
+const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+await build({stdin:{contents:'export {brokerSchedule,brokerSnapshot} from "@/lib/broker-calculation"; export {createArabicOfferPdf} from "@/lib/arabic-pdf";',resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'esm',target:'node22',minify:true,outfile:resolve(target,'offer-engine.mjs'),banner:{js:'// Generated from the authorized Offer Generator source. See offer-engine.LICENSES.txt.\nimport {createRequire} from "node:module";const require=createRequire(import.meta.url);'},plugins:[{name:'embedded-fonts',setup(b){b.onResolve({filter:/\.woff\?inline$/},async a=>({path:resolve('node_modules',a.path.replace('?inline','')),namespace:'embedded-font'}));b.onLoad({filter:/.*/,namespace:'embedded-font'},async a=>({contents:'export default '+JSON.stringify('data:font/woff;base64,'+(await readFile(a.path)).toString('base64')),loader:'js'}));}}]});
+const packages=['pdf-lib','@pdf-lib/fontkit','decimal.js','arabic-bidi-shaper','@fontsource/cairo','pako','tslib','@pdf-lib/standard-fonts','@pdf-lib/upng'];let licenses='Source: SayedElsenosy/real-estate-offer-generator '+revision+'\nRebuild with scripts/build-broker-node.mjs after reviewing source changes.\n';for(const name of packages){const p=JSON.parse(await readFile(resolve('node_modules',name,'package.json'),'utf8'));licenses+='\n'+name+' '+p.version+' '+p.license+'\n';for(const file of ['LICENSE','LICENSE.md','LICENSE.txt','OFL.txt'])try{licenses+=await readFile(resolve('node_modules',name,file),'utf8');break;}catch{}}
+await writeFile(resolve(target,'offer-engine.LICENSES.txt'),licenses);

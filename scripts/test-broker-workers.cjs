@@ -31,5 +31,10 @@ function load(path){
  await assert.rejects(b.brokerSnapshot({...regular,sourceCells:['100','','5']},plan,b.brokerSchedule(regular,plan,date)));
  assert.equal((await b.brokerPlans()).length,1);
  const inv=await b.brokerInventory('fixture-user',date);assert.equal(inv.length,1);assert.equal(inv[0].status,'AVAILABLE');assert.equal(inv[0].revision,snap.revision);
+ const raw=await b.brokerInventorySource('fixture-user',date,plan.id);
+ assert.equal(raw.format,'node-v1');assert.equal(raw.units.length,1);
+ const rebuilt=await b.brokerSnapshot(raw.units[0],raw.plan,b.brokerSchedule(raw.units[0],raw.plan,date));
+ assert.deepEqual(rebuilt,snap,'Node input must reproduce the exact canonical hash and payment values');
+ assert.equal(raw.units[0].sourceHeaders.length,3,'Never expose unrelated private spreadsheet columns');
  console.log('PASS: scoped authorization, original schedule, rate reconciliation, undated maintenance, canonical hash and availability filtering');
 })().catch(e=>{console.error(e);process.exitCode=1});

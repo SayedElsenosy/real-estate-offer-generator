@@ -93,9 +93,9 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     };
     // The studio renders its PDF locally. Prices, availability and financial
     // schedules still come exclusively from the authenticated server checks.
-    if (!broker && req.headers.get("accept")?.includes("application/json")) {
+    if (req.headers.get("accept")?.includes("application/json")) {
       return NextResponse.json({ offer: common, language }, {
-        headers: { "Cache-Control": "private, no-store" }
+        headers: { "Cache-Control": "private, no-store", ...(broker?{"x-offer-snapshot-sha256":broker.hash}:{}) }
       });
     }
     const pdfBytes = language==="ar"

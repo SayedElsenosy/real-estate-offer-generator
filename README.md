@@ -112,3 +112,10 @@ python scripts/verify-cairo-geometry.py --pdf "/path/to/original.pdf" --inventor
 ```
 
 The optional inventory verification reads Sheet1 but never edits the spreadsheet. No geometry may be marked APPROVED without individual architectural review.
+
+
+### Broker Node rendering (free-tier CPU)
+
+Authenticated broker clients may request `/api/broker/v1/inventory?format=node-v1&date=...&planId=...` to receive only the pricing columns and live plan required by the unchanged broker calculation. Full private workbook rows are never returned. Ordinary inventory responses stay compatible. `POST /api/broker/v1/offer` with `Accept: application/json` returns the PDF input only after the same live unit, plan and snapshot-hash checks; PDF responses remain supported.
+
+The automation app runs the exact calculation and Arabic PDF renderer in Node, rather than spending Workers Free CPU on every unit's complete payment schedule and PDF font rendering. Build the portable server-only bundle with `node scripts/build-broker-node.mjs /path/to/automation/src/vendor`. Rebuild after changes to calculation or PDF source; commit the generated bundle and its licenses together. No credentials or environment files enter this bundle. Fresh source reads and post-generation verification remain mandatory.
