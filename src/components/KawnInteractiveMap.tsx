@@ -4,7 +4,7 @@ import {useLanguage} from "@/components/LanguageProvider";
 import {UnitSourceDetails} from "@/components/UnitSourceDetails";
 import {dynamicUnitShapes,partitionKey} from "@/lib/dynamic-unit-geometry";
 import {inventoryMapState} from "@/lib/inventory-map-state";
-import {kawnFloorKey,type KawnFloorData} from "@/lib/kawn-plan-types";
+import {kawnFloorKey,KAWN_FLOORS,KAWN_SOURCE_HASH,type KawnFloorKey,type KawnFloorData} from "@/lib/kawn-plan-types";
 type Unit={code:string;floor:string;status:string;price:string;area:string;type?:string};
 const colors={available:"#32a56f",reserved:"#efb954",closed:"#94a3b8",unlisted:"#e35d70"};
 export function KawnInteractiveMap({floor,inventory,selected,onSelect}:{floor:string;inventory:Unit[];selected:string;onSelect:(code:string)=>void}){
@@ -12,7 +12,7 @@ export function KawnInteractiveMap({floor,inventory,selected,onSelect}:{floor:st
  const [model,setModel]=useState<KawnFloorData|null>(null),[error,setError]=useState(""),[zoom,setZoom]=useState(1),[query,setQuery]=useState("");
  const [filter,setFilter]=useState<"all"|"available"|"reserved"|"closed"|"unlisted">("all");
  useEffect(()=>{const c=new AbortController();setModel(null);setError("");setZoom(1);setQuery("");setFilter("all");
- fetch("/api/kawn-plan?floor="+encodeURIComponent(floor),{signal:c.signal}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json() as Promise<KawnFloorData>}).then(d=>{if(!c.signal.aborted)setModel(d)}).catch(()=>{if(!c.signal.aborted)setError("Unable to load reference plan")});return()=>c.abort();
+ fetch("/api/kawn-plan?floor="+encodeURIComponent(floor)+"&v="+KAWN_SOURCE_HASH,{signal:c.signal}).then(async r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json() as Promise<KawnFloorData>}).then(d=>{if(!c.signal.aborted)setModel(d)}).catch(()=>{if(!c.signal.aborted)setError("Unable to load reference plan")});return()=>c.abort();
  },[floor]);
  const stock=useMemo(()=>inventory.filter(u=>kawnFloorKey(u.floor)===floor),[inventory,floor]);
  const matches=useMemo(()=>{const by=new Map<string,Unit[]>();for(const u of stock){const k=partitionKey(u.code);by.set(k,[...(by.get(k)||[]),u]);}
@@ -26,10 +26,10 @@ export function KawnInteractiveMap({floor,inventory,selected,onSelect}:{floor:st
  const vb=model?.viewBox.split(/\s+/).map(Number)||[0,0,1,1];
  return <section className="panel">
  <div className="between" style={{flexWrap:"wrap"}}><div><div className="eyebrow">KAWN / SALES REFERENCE</div><h2>{t("Interactive sales floor plan","المخطط البيعي التفاعلي")} — {model?.name||floor}</h2></div><div className="actionline"><button className="btn soft" onClick={()=>setZoom(z=>Math.max(1,z-.25))}>−</button><span>{Math.round(zoom*100)}%</span><button className="btn soft" onClick={()=>setZoom(z=>Math.min(5,z+.25))}>+</button></div></div>
- <div className="notice" style={{margin:"12px 0"}}>{t("Original brochure reference. Approximate sales outlines; dashed amber outlines are inferred from matching typical floors and need code verification. Unmapped units are listed below, not drawn at guessed locations.","الرسومات الأصلية من البروشور. الحدود بيعية تقريبية؛ الحدود الكهرمانية المتقطعة مستنتجة من الأدوار المتشابهة وتحتاج مراجعة ترقيمها. الوحدات غير المربوطة تظهر في القائمة بدون تخمين موقعها.")}</div>
+ <div className="notice" style={{margin:"12px 0"}}>{t("New AutoCAD drawing. Approximate sales boundaries traced from the actual floor and printed unit codes. Areas and prices come from the live sheet.","ملف AutoCAD الجديد. حدود بيعية تقريبية من خطوط الدور والأكواد المطبوعة عليه، والأسعار والمساحات من الشيت المباشر.")}</div>
  {error&&<p role="alert" className="notice">{error}</p>}
  {!model&&!error&&<p>{t("Loading floor…","جاري تحميل المخطط…")}</p>}
- {model&&<><div className="actionline" style={{margin:"12px 0"}}><input className="field" style={{width:210}} value={query} placeholder={t("Search unit code","ابحث بكود الوحدة")} onChange={e=>setQuery(e.target.value)}/>
+ {model&&<>{(KAWN_FLOORS[floor as KawnFloorKey]?.sharedCodes.length||0)>0&&<p className="muted">{t("Two codes share one drawn office; independent boundaries are not specified:","كودان داخل مكتب واحد في الرسم دون حدود مستقلة:")} {KAWN_FLOORS[floor as KawnFloorKey].sharedCodes.join(" / ")}</p>}<div className="actionline" style={{margin:"12px 0"}}><input className="field" style={{width:210}} value={query} placeholder={t("Search unit code","ابحث بكود الوحدة")} onChange={e=>setQuery(e.target.value)}/>
  <button className={"btn "+(filter==="all"?"gold":"soft")} onClick={()=>setFilter("all")}>{t("All","الكل")} ({matches.length})</button>
  {(Object.keys(colors) as (keyof typeof colors)[]).map(k=><button key={k} className={"btn "+(filter===k?"gold":"soft")} onClick={()=>setFilter(k)}><span style={{width:10,height:10,borderRadius:"50%",background:colors[k]}}/>{labels[k]} ({matches.filter(x=>x.state===k).length})</button>)}</div>
  <div style={{overflow:"auto",maxHeight:"75vh",border:"1px solid #dce5de",borderRadius:12,background:"white"}}><svg viewBox={model.viewBox} style={{display:"block",width:zoom*100+"%",minWidth:720}} aria-label={t("Kawn floor plan","مخطط كاون")}>

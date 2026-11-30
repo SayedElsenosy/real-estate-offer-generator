@@ -8,7 +8,7 @@ export async function getKawnFloor(userId:string,floor:KawnFloorKey):Promise<Kaw
  if(!response.ok)throw Error("Kawn floor source unavailable (HTTP "+response.status+")");
  const body=await response.text();if(body.length>1_000_000)throw Error("Kawn source too large");
  const data=JSON.parse(body) as KawnFloorData;
- if(data.floor!==floor||data.sourceHash!==KAWN_SOURCE_HASH||data.sourceType!=="brochure-sales-reference"||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data.image)||!Array.isArray(data.units)||data.units.length!==config.count)throw Error("Kawn source failed integrity check");
+ if(data.floor!==floor||data.sourceHash!==KAWN_SOURCE_HASH||data.sourceType!=="autocad-sales-reference"||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data.image)||!Array.isArray(data.units)||data.units.length!==config.count)throw Error("Kawn source failed integrity check");
  const vb=data.viewBox.split(/\s+/).map(Number);if(vb.length!==4||vb.some(v=>!Number.isFinite(v))||vb[2]<=0||vb[3]<=0)throw Error("Invalid Kawn view box");
  const seen=new Set<string>();
  for(const s of data.units){const key=s.code.toUpperCase();if(seen.has(key)||!/^M[-\d.,L\s]+Z$/.test(s.d)||!["source-label","typical-floor-inference"].includes(s.method))throw Error("Invalid Kawn unit shape");seen.add(key);}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {KAWN_FLOORS,kawnFloorKey} from "../src/lib/kawn-plan-types.ts";
 assert.equal(Object.keys(KAWN_FLOORS).length,8);
-assert.deepEqual(Object.values(KAWN_FLOORS).map(f=>f.count),[21,0,12,68,14,0,0,0]);
+assert.deepEqual(Object.values(KAWN_FLOORS).map(f=>f.count),[208,33,135,68,123,64,68,68]);
 for(const [raw,expected] of [["00-Ground","0"],["GROUND","0"],["FIRST","1"],["02-2nd","2"],["04-4th","4"],["7","7"]])assert.equal(kawnFloorKey(raw),expected);
 assert.equal(kawnFloorKey("unknown"),null);
 const read=p=>fs.readFileSync("src/"+p,"utf8");
@@ -21,3 +21,9 @@ assert.equal(kawnRowBelongs(" kawn "),true);
 assert.equal(kawnRowBelongs("PANORAMA"),false);
 assert.match(read("lib/sheets.ts"),/!kawnRowBelongs\(cell\(kawnProjectColumn\)\)/);
 console.log("PASS Kawn inventory excludes explicitly foreign project rows without modifying source sheet");
+
+assert.equal(Object.values(KAWN_FLOORS).reduce((n,f)=>n+f.count,0),767);
+assert.equal(Object.values(KAWN_FLOORS).reduce((n,f)=>n+f.sharedCodes.length,0),12);
+assert.match(read("lib/kawn-floor-source.ts"),/autocad-sales-reference/);
+assert.match(read("components/KawnInteractiveMap.tsx"),/KAWN_SOURCE_HASH/);
+console.log("PASS replacement AutoCAD floor assets: 767 separate outlines, 12 shared labels");
