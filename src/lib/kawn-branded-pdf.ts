@@ -17,7 +17,7 @@ function text(page:PDFPage,value:string,x:number,y:number,width:number,size:numb
  page.drawText(s,{x:x+(width-font.widthOfTextAtSize(s,actual))/2,y,size:actual,font,color});
 }
 function label(page:PDFPage,en:string,ar:string,x:number,y:number,w:number,size:number,f:Fonts,color=black){
- if(f.arabicBold){drawArabicText(page,ar,{x:x+w/2,y,font:f.arabicBold,size,color,align:"center"});}
+ if(f.arabicBold){drawArabicText(page,ar,{x:x+w-13,y,font:f.arabicBold,size,color,align:"right"});}
  else text(page,en,x,y,w,size,f.latinBold,color);
 }
 function cell(page:PDFPage,x:number,y:number,w:number,h:number,color=white){
@@ -64,12 +64,12 @@ function paymentPage(pdf:PDFDocument,props:Props,s:Props["schedules"][number],f:
  cell(p,x+cols[0],top-250,w-cols[0],54,cream);text(p,s.name,x+cols[0],top-230,w-cols[0],24,f.latinBold);
  const dp=new Decimal(s.downPayment),total=new Decimal(s.totalPrice),pct=dp.div(total).mul(100).toDecimalPlaces(2).toString();
  const installments=s.rows.filter(r=>r.type==="INSTALLMENT"),regular=installments[0]?.amount||"0",last=installments.at(-1)?.amount||"0";
- const rows=[{en:"D.P. "+pct+"%",ar:"المقدم "+pct+"%",value:money(s.downPayment)},{en:s.installmentIntervalMonths===3?"Quarterly installments":"Monthly installments",ar:s.installmentIntervalMonths===3?"القسط ربع السنوي":"القسط الشهري",value:money(regular)}];
+ const rows=[{en:"D.P. "+pct+"%",ar:"المقدم",value:money(s.downPayment)+" ("+pct+"%)"},{en:s.installmentIntervalMonths===3?"Quarterly installments":"Monthly installments",ar:s.installmentIntervalMonths===3?"القسط ربع السنوي":"القسط الشهري",value:money(regular)}];
  const grouped=s.durationMonths===80&&s.installmentIntervalMonths===1&&pct==="1.25";
  if(grouped)rows.push({en:"Quarterly equivalent (3 monthly payments)",ar:"معادل ثلاثة أقساط شهرية",value:money(new Decimal(total).minus(dp).div(79).mul(3).toFixed(2))});
  rows.forEach((r,i)=>{const y=top-250-52*(i+1);cell(p,x,y,380,52,i===0?teal:navy);label(p,r.en,r.ar,x,y+19,380,15,f,white);cell(p,x+380,y,w-380,52);text(p,r.value,x+380,y+18,w-380,24,f.latinBold);});
  const noteY=grouped?42:91;
- label(p,"Installments: "+installments.length+" | Final installment: "+money(last),"عدد الأقساط: "+installments.length+" | القسط الأخير: "+money(last),x,noteY,w,12,f);
+ if(f.arabicBold){label(p,"Installments","عدد الأقساط",x+650,noteY,240,12,f);text(p,String(installments.length),x+500,noteY,140,12,f.latinBold);label(p,"Final installment","القسط الأخير",x+245,noteY,250,12,f);text(p,money(last),x,noteY,245,12,f.latinBold);}else text(p,"Installments: "+installments.length+" | Final installment: "+money(last),x,noteY,w,12,f.latinBold);
  if(grouped)label(p,"Quarterly figure is an equivalent, not a separate schedule.","المعادل ربع السنوي للتوضيح وليس جدول سداد مستقل",x,22,w,11,f);
 }
 export async function createKawnBrandedOffer(pdf:PDFDocument,props:Props,f:Fonts):Promise<Uint8Array>{
