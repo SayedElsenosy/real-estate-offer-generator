@@ -2,6 +2,7 @@
 
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
+import {inventoryMapState} from "@/lib/inventory-map-state";
 import {useLanguage} from "@/components/LanguageProvider";
 import {UnitSourceDetails} from "@/components/UnitSourceDetails";
 import {VidaSitePicker} from "@/components/VidaSitePicker";
@@ -113,7 +114,7 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
              style={{textAlign:"start",padding:"11px 12px"}}
              onClick={()=>{setSelected(u);setLocation(null);}}>
              <span><b>{u.code}</b><small>{u.floor} · {u.type||"—"} · {u.area||"—"} m²</small></span>
-             <span><small>{u.status}</small></span>
+             <span><small style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:9,height:9,borderRadius:"50%",background:inventoryMapState(u.status)==="reserved"?"#efb954":inventoryMapState(u.status)==="available"?"#32a56f":"#94a3b8"}}/>{inventoryMapState(u.status)==="reserved"?t("Reserved","محجوزة"):u.status}</small></span>
            </button>)}
            {!shown.length&&<p className="muted">{t("No live-sheet units were found for this building and floor.",
              "مفيش وحدات ظاهرة في الشيت الحالي للمبنى والدور المحددين.")}</p>}

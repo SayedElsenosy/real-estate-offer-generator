@@ -9,6 +9,7 @@ import { NasaInteractiveMap } from "@/components/NasaInteractiveMap";
 import { VidaInteractiveMap } from "@/components/VidaInteractiveMap";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
+import { inventoryMapState } from "@/lib/inventory-map-state";
 import { unitKey } from "@/lib/unit-code";
 
 type Project={id:string;name:string};
@@ -21,10 +22,8 @@ const floorOptions:[string,string,string][]=[
   ["3","Third", "الثالث"],["4","Fourth", "الرابع"],["5","Fifth", "الخامس"],["6","Sixth", "السادس"]
 ];
 function stateOf(status:string):string{
-  const s=status.normalize("NFKC").trim().toLowerCase().replace(/[\s_-]+/g,"");
-  if(["available","avail","forsale","متاح","متاحة","متوفر","متوفرة"].includes(s))return "#32a56f";
-  if(["reserved","booked","booking","محجوز","محجوزة"].includes(s))return "#efb954";
-  return "#94a3b8";
+  const state=inventoryMapState(status);
+  return state==="available"?"#32a56f":state==="reserved"?"#efb954":"#94a3b8";
 }
 export default function ArchitecturalPlan({email,projects}:{email:string;projects:Project[]}){
   const [projectId,setProjectId]=useState(projects.find(p=>p.id==="cairo-plaza")?.id||projects[0]?.id||"");

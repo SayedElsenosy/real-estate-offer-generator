@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
+import { inventoryMapState } from "@/lib/inventory-map-state";
 import { unitKey } from "@/lib/unit-code";
 import { dynamicUnitShapes } from "@/lib/dynamic-unit-geometry";
 import { cairoCodeKey,cairoFloorMatches,matchCairoGeometry } from "@/lib/cairo-geometry-match";
@@ -30,10 +31,7 @@ const colors = {
 } as const;
 type SaleStatus=keyof typeof colors;
 function stateOf(value:string):SaleStatus{
-  const text=value.normalize("NFKC").trim().toLowerCase().replace(/[\s_\-]+/g,"");
-  if(["available","avail","forsale","متاح","متاحة","متوفر","متوفرة"].includes(text))return "available";
-  if(["reserved","booked","booking","محجوز","محجوزة"].includes(text))return "reserved";
-  return "closed";
+  return inventoryMapState(value);
 }
 function amount(value?:string){const n=Number(String(value||"").replace(/[,\s]/g,""));return Number.isFinite(n)&&n>0?n.toLocaleString("en-EG")+" EGP":"—";}
 export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({floor,inventory,selected,onSelect}:{

@@ -3,6 +3,7 @@
 import { memo,useEffect,useMemo,useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
+import { inventoryMapState } from "@/lib/inventory-map-state";
 import { unitKey } from "@/lib/unit-code";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import type { NasaFloorData } from "@/lib/nasa-floor-source";
@@ -16,10 +17,7 @@ const colors:Record<State,{fill:string;en:string;ar:string}>={
   unlisted:{fill:"#e45f70",en:"Not in live sheet",ar:"غير موجودة في الشيت"}
 };
 function stateOf(raw:string):State{
-  const s=raw.normalize("NFKC").trim().toLowerCase().replace(/[\s_-]+/g,"");
-  if(["available","avail","forsale","متاح","متاحة","متوفر","متوفرة"].includes(s))return "available";
-  if(["reserved","booked","booking","محجوز","محجوزة"].includes(s))return "reserved";
-  return "closed";
+  return inventoryMapState(raw);
 }
 function money(raw:string){const n=Number(String(raw||"").replace(/[,\s]/g,""));return Number.isFinite(n)&&n>0?n.toLocaleString("en-EG")+" EGP":"—";}
 const labels:Record<string,[string,string]>={
