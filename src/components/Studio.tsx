@@ -28,7 +28,7 @@ export default function Studio({ projects, email, initialProjectId }: { projects
   const {units,loading,refreshing,error,refresh,lastReadAt} = useLiveInventory(projectId);
   const [floorNumber, setFloorNumber] = useState("");
   const [selected, setSelected] = useState("");
-  const defaultPlans=(id:string)=>id==="kawn"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>["kawn-125-80m","kawn-5-7y","kawn-10-9y","kawn-15-10y"].includes(p.id)).map(p=>p.id):[];
+  const defaultPlans=(id:string)=>id==="kawn"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>["kawn-125-80m","kawn-5-7y","kawn-10-9y","kawn-15-10y"].includes(p.id)).map(p=>p.id):id==="vida"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>isVidaWorkbookPlanId(p.id)).map(p=>p.id):[];
   const [chosenPlans, setChosenPlans] = useState<string[]>(()=>defaultPlans(projectId));
   const [generating, setGenerating] = useState(false);
   const [offerError,setOfferError] = useState("");
@@ -47,7 +47,7 @@ export default function Studio({ projects, email, initialProjectId }: { projects
     const code=qs.get("unitCode")||"";
     const floor=qs.get("unitFloor")||"";
     if(!/^\d{1,2}[AB]?[-_ ]T?\d{2,3}$/i.test(code)||floor.length>80)return;
-    setProjectId("vida");setSelected(code);setFloorNumber(floor);setSearch(code);
+    setProjectId("vida");setChosenPlans(defaultPlans("vida"));setSelected(code);setFloorNumber(floor);setSearch(code);
   },[]);
   const project = projects.find(p => p.id === projectId);
   const unit = units.find(value => value.code === selected && value.floor === floorNumber);

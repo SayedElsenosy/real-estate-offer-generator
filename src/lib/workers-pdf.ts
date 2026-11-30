@@ -4,6 +4,9 @@ import { formatOfferMoney } from "@/lib/offer-money";
 import { unitKey } from "@/lib/unit-code";
 import type { PdfUnitLocation } from "@/lib/cairo-offer-location";
 import type { NasaOfferLocation } from "@/lib/nasa-offer-location";
+import {createVidaBrandedOffer} from "@/lib/vida-branded-pdf";
+import type {VidaOfferArtwork} from "@/lib/vida-offer-assets";
+import type {VidaOfferDetails} from "@/lib/vida-offer-details";
 import type { VidaPdfDrawing } from "@/lib/vida-brochure-download";
 import { drawOriginalVidaImage,drawOriginalVidaSiteWithMarker } from "@/lib/vida-pdf-image";
 import type { InventoryUnit } from "@/lib/sheets";
@@ -17,7 +20,7 @@ import type {KawnOfferArtwork} from "@/lib/kawn-offer-assets";
 import type { KawnOfferLocation } from "@/lib/kawn-offer-location";
 export type Props = { company:string; logoUrl?:string|null; project:string; unit:InventoryUnit; issuedAt:string;
   floor:FloorGeometry; location?:PdfUnitLocation|null; nasaLocation?:NasaOfferLocation|null; kawnLocation?:KawnOfferLocation|null; kawnArtwork?:KawnOfferArtwork|null;
-  vidaDrawing?:VidaPdfDrawing|null; cairoPremium?:boolean; cairoArtwork?:CairoPremiumArtwork|null;
+  vidaDrawing?:VidaPdfDrawing|null; vidaArtwork?:VidaOfferArtwork|null; vidaDetails?:VidaOfferDetails|null; cairoPremium?:boolean; cairoArtwork?:CairoPremiumArtwork|null;
   schedules:OfferSchedule[] };
 const W=595.28,H=841.89, LEFT=43,RIGHT=W-43;
 const navy=rgb(0.09,0.16,0.26), gold=rgb(0.70,0.53,0.29), gray=rgb(0.47,0.55,0.64),
@@ -153,7 +156,7 @@ export async function drawKawnPdfLocation(pdf:PDFDocument,page:PDFPage,plan:Kawn
  if(plan.outline)page.drawSvgPath(plan.outline,{x:x-vx*scale,y:y+h+vy*scale,scale,color:rgb(.96,.74,.33),opacity:.65,borderColor:rgb(.54,.31,.08),borderWidth:.6});
 }
 
-export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules}:Props):Promise<Uint8Array> {
+export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules}:Props):Promise<Uint8Array> {
   const pdf=await PDFDocument.create();
   const regular=await pdf.embedFont(StandardFonts.Helvetica);
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -162,6 +165,7 @@ export async function createPropertyOfferPdf({company,logoUrl,project,unit,issue
   pdf.setSubject("Live real estate offer; not stored by Offer Atelier");
   pdf.setAuthor(printable(company,"Offer Atelier"));
   pdf.setProducer("Offer Atelier / Cloudflare Workers");
+  if(vidaArtwork)return createVidaBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,vidaArtwork,vidaDetails,cairoPremium,cairoArtwork,kawnArtwork,schedules},{latin:regular,latinBold:bold});
   if(kawnArtwork)return createKawnBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules},{latin:regular,latinBold:bold});
   if(cairoPremium){
     const premiumFonts={latin:regular,latinBold:bold};
