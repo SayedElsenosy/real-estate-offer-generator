@@ -12,5 +12,8 @@ export async function getKawnFloor(userId:string,floor:KawnFloorKey):Promise<Kaw
  const vb=data.viewBox.split(/\s+/).map(Number);if(vb.length!==4||vb.some(v=>!Number.isFinite(v))||vb[2]<=0||vb[3]<=0)throw Error("Invalid Kawn view box");
  const seen=new Set<string>();
  for(const s of data.units){const key=s.code.toUpperCase();if(seen.has(key)||!/^M[-\d.,L\s]+Z$/.test(s.d)||!["source-label","typical-floor-inference"].includes(s.method))throw Error("Invalid Kawn unit shape");seen.add(key);}
+ const review=data.unassigned||[];
+ if(!Array.isArray(review)||review.length!==config.reviewCount)throw Error("Invalid Kawn reference area count");
+ for(const s of review){if(!new RegExp("^KAWN-F"+floor+"-REF-[0-9]{3}$").test(s.id)||seen.has(s.id)||!/^M[-\d.,L\s]+Z$/.test(s.d))throw Error("Invalid Kawn reference area");seen.add(s.id);}
  resolved.set(floor,{data,expiry:Date.now()+30*60_000});return data;
 }

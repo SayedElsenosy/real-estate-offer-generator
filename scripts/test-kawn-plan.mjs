@@ -27,3 +27,10 @@ assert.equal(Object.values(KAWN_FLOORS).reduce((n,f)=>n+f.sharedCodes.length,0),
 assert.match(read("lib/kawn-floor-source.ts"),/autocad-sales-reference/);
 assert.match(read("components/KawnInteractiveMap.tsx"),/KAWN_SOURCE_HASH/);
 console.log("PASS replacement AutoCAD floor assets: 767 separate outlines, 12 shared labels");
+
+assert.deepEqual(Object.values(KAWN_FLOORS).map(f=>f.reviewCount),[0,53,0,67,0,65,70,59]);
+assert.equal(Object.values(KAWN_FLOORS).reduce((n,f)=>n+f.reviewCount,0),314);
+assert.match(read("components/KawnInteractiveMap.tsx"),/reviewAreas\.map/);
+assert.match(read("lib/kawn-floor-source.ts"),/review\.length!==config\.reviewCount/);
+assert.doesNotMatch(read("lib/kawn-offer-location.ts"),/unassigned/);
+console.log("PASS Kawn 314 uncoded reference areas kept separate from commercial units and PDF offers");
