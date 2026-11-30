@@ -113,8 +113,8 @@ export function cairoLocation(page:PDFPage,plan:PdfUnitLocation,
     if(unitKey(unit.code)===unitKey(plan.selectedCode))continue;
     page.drawSvgPath(unit.d,{x,y,scale,borderColor:rgb(0.20,0.41,0.43),borderWidth:0.12});
   }
-  const selected=plan.unitPaths.find(u=>unitKey(u.code)===unitKey(plan.selectedCode));
-  if(selected){
+  const selectedPaths=plan.unitPaths.filter(u=>unitKey(u.code)===unitKey(plan.selectedCode));
+  for(const selected of selectedPaths){
     page.drawSvgPath(selected.d,{x,y,scale,color:rgb(0.94,0.74,0.28),
       borderColor:rgb(0.61,0.34,0.09),borderWidth:0.65});
   }
