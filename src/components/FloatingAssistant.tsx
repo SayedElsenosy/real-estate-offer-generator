@@ -2,16 +2,19 @@
 import {useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
 import {scopedProjects,categoryUse,needsQualification} from "@/lib/project-search-scope";
+import {factIntent,factAnswer,type FactKind} from "@/lib/assistant-project-facts";
+import {FavoriteButton} from "@/components/FavoritesPanel";
+import type {BudgetProject,BudgetUnit} from "@/lib/budget-search";
 import {followupIntent,formatTerm,normalizeQuery} from "@/lib/assistant-intent";
 import {aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
 import {runLiveBudgetSearch,type LiveBudgetResult} from "@/lib/live-budget-client";
 import type {BudgetMatch} from "@/lib/budget-search";
-type Message={id:number;role:"user"|"assistant";content:string;criteria?:BudgetCriteria;result?:LiveBudgetResult;error?:boolean};
+type Message={id:number;role:"user"|"assistant";content:string;criteria?:BudgetCriteria;result?:LiveBudgetResult;factProject?:string;factKind?:FactKind;chooseFact?:FactKind;error?:boolean};
 const hasFilter=(c:BudgetCriteria)=>!!(c.projectIds.length||c.category!=="all"||c.floor||c.maxDown!==null||c.maxPayment!==null||c.maxPrice!==null||c.minArea!==null||c.maxArea!==null||c.minYears!==null||c.sort==="longest");
 export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,admin=false}:{activeProject?:string;projectNames?:{id:string;name:string}[];onNavigate?:(href:string)=>void;admin?:boolean}){
  const {language}=useLanguage(),ar=language==="ar",t=(en:string,a:string)=>ar?a:en;
  const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[criteria,setCriteria]=useState<BudgetCriteria|null>(null),[expanded,setExpanded]=useState<number[]>([]);
- const searched=useRef(false);
+ const searched=useRef(false),lastFact=useRef(""),pendingFact=useRef<FactKind|null>(null);
  const request=useRef<AbortController|null>(null),seq=useRef(0),end=useRef<HTMLDivElement>(null),input=useRef<HTMLTextAreaElement>(null),launcher=useRef<HTMLButtonElement>(null);
  const add=(m:Omit<Message,"id">)=>setMessages(old=>[...old,{...m,id:++seq.current}].slice(-40));
  const nf=new Intl.NumberFormat(ar?"ar-EG":"en-EG",{maximumFractionDigits:2});
@@ -19,7 +22,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  useEffect(()=>()=>request.current?.abort(),[]);
  useEffect(()=>{if(open)end.current?.scrollIntoView({block:"nearest"});},[messages,open,progress]);
  useEffect(()=>{if(!open)return;input.current?.focus({preventScroll:true});const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);launcher.current?.focus();}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[open]);
- function clear(){searched.current=false;request.current?.abort();request.current=null;setMessages([]);setCriteria(null);setDraft("");setBusy(false);setProgress("");setExpanded([]);}
+ function clear(){searched.current=false;lastFact.current="";pendingFact.current=null;request.current?.abort();request.current=null;setMessages([]);setCriteria(null);setDraft("");setBusy(false);setProgress("");setExpanded([]);}
  function close(){setOpen(false);launcher.current?.focus();}
  function go(href:string){setOpen(false);if(onNavigate)onNavigate(href);else window.location.assign(href);}
  function describe(c:BudgetCriteria){
@@ -45,6 +48,8 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  const history=messages.filter(m=>!m.error&&!m.result).slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1000)}));
  add({role:"user",content:text});
  try{
+ const factual=factIntent(text,projectNames,lastFact.current||(criteria?.projectIds.length===1?criteria.projectIds[0]:activeProject));
+ if(factual){if(!factual.projectId){pendingFact.current=factual.kind;add({role:"assistant",content:t("Which project do you mean?","تقصد أنهي مشروع؟"),chooseFact:factual.kind});return;}await loadFacts(factual.projectId,factual.kind,ac);return;}
  const skip=!!criteria&&/^(?:اعرض|وريني|هات|ابحث|دور)(?:لي|لى)?(?:\s+(?:كل|جميع))?(?:\s+(?:المتاح|الوحدات|النتايج|النتائج))?$|^(?:اي ميزانيه|بدون ميزانيه|مش مهم الميزانيه|مش فارق|مش محدد|اي حاجه|show all|any budget)$/.test(normalizeQuery(text));
  const local=skip&&criteria?{criteria,clarification:""}:followupIntent(text,criteria,projectNames);
  const r=local?null:await fetch("/api/sales-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history,previousCriteria:criteria,activeProject,language}),signal:ac.signal});
@@ -68,6 +73,15 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("I couldn't reach the AI right now. Retry or open manual search.","المساعد مش قادر يرد دلوقتي. جرب تاني أو افتح البحث اليدوي."),error:true});}
  finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
  }
+ async function loadFacts(projectId:string,kind:FactKind,ac:AbortController){
+ setProgress(t("Reading verified project details…","براجع بيانات المشروع المعتمدة…"));
+ const r=await fetch("/api/studio/bootstrap",{cache:"no-store",signal:ac.signal});if(!r.ok)throw Error("Projects unavailable");const projects=(await r.json()).projects as BudgetProject[];
+ const project=projects.find(p=>p.id===projectId);if(!project)throw Error("Unknown project");
+ let units:BudgetUnit[]|null=null;
+ if(kind==="overview"||kind==="availability")try{const r=await fetch("/api/inventory?"+new URLSearchParams({projectId,includeFloors:"0"}),{cache:"no-store",signal:ac.signal});if(r.ok){const d=await r.json();if(Array.isArray(d.units))units=d.units;}}catch{if(ac.signal.aborted)return;}
+ if(ac.signal.aborted)return;lastFact.current=projectId;pendingFact.current=null;add({role:"assistant",content:factAnswer(project,kind,units,ar),factProject:projectId,factKind:kind});
+ }
+ async function chooseFact(projectId:string,kind:FactKind){if(busy||request.current)return;const ac=new AbortController();request.current=ac;setBusy(true);try{await loadFacts(projectId,kind,ac);}catch{if(!ac.signal.aborted)add({role:"assistant",content:t("Project information unavailable.","تعذر تحميل بيانات المشروع."),error:true});}finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}}
  async function runSearch(c:BudgetCriteria,ac:AbortController){
  setCriteria(c);setProgress(t("Checking inventory…","براجع الإتاحات…"));
  try{
@@ -96,9 +110,11 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  <div className="floating-ai-scroll" role="log" aria-live="polite">
  {!messages.length&&<><div className="floating-ai-bubble assistant">{t("Hi! I'm Rafiq, your smart assistant. Tell me what your customer needs and I'll help find available units and payment plans.","أهلاً! أنا رفيق، المساعد الذكي بتاعك. قولي العميل محتاج إيه، وأنا أساعدك تلاقي الوحدات المتاحة وأنظمة السداد المناسبة.")}</div><div className="floating-ai-prompts">{[t("A clinic with 400,000 down and the longest term","عايز عيادة بمقدم 400 ألف وأطول مدة"),t("An apartment with 500,000 down","عايز شقة بمقدم 500 ألف"),t("A ground-floor shop","عايز محل أرضي")].map(v=><button type="button" key={v} onClick={()=>void send(v)} disabled={busy}>{v}</button>)}</div></>}
  {messages.map(m=><div key={m.id} className={"floating-ai-message "+m.role}><div className={"floating-ai-bubble "+m.role}>{m.content}</div>
+ {m.chooseFact&&<div className="floating-ai-prompts">{projectNames.map(p=><button key={p.id} type="button" disabled={busy} onClick={()=>void chooseFact(p.id,m.chooseFact!)}>{p.name}</button>)}</div>}
+ {m.factProject&&<div className="floating-ai-prompts"><button type="button" onClick={()=>go("/studio?view=overview&projectId="+encodeURIComponent(m.factProject!))}>{t("Project overview","تفاصيل المشروع")}</button><button type="button" onClick={()=>go("/studio?view=marketing&projectId="+encodeURIComponent(m.factProject!))}>{t("Original materials","الماتريال الأصلية")}</button></div>}
  {m.criteria&&<div className="floating-ai-match"><div className="floating-ai-criteria">{describe(m.criteria)}</div><button className="btn" type="button" disabled={busy} onClick={()=>void search(m.criteria!)}>{t("Show all matching units","عرض كل المتاح بدون ميزانية")}</button></div>}
  {m.result&&<div className="floating-ai-results">{m.result.failed.length>0&&<p className="notice">{t("Could not check: ","تعذر فحص: ")}{m.result.failed.join(", ")}</p>}{m.result.invalid>0&&<small>{t("Invalid schedules or ambiguous units excluded.","تم استبعاد الخطط غير الصالحة أو الوحدات الملتبسة.")}</small>}
- {m.result.rows.slice(0,expanded.includes(m.id)?30:3).map(r=><article className="floating-ai-match" key={JSON.stringify([r.projectId,r.code,r.floor,r.planId])}><small>{r.projectName} · {r.type||"—"} · {r.floor}</small><b>{r.code} · {r.area} m²</b><small>{r.planName}</small><dl><dt>{t("Sale price","سعر البيع")}</dt><dd>{money(r.price)}</dd><dt>{t("Down payment","المقدم")}</dt><dd>{money(r.down)}</dd><dt>{t("Peak payment","أعلى قسط فعلي")}</dt><dd>{money(r.peakPayment)} / {r.interval===3?t("quarter","ربع سنة"):t("month","شهر")}</dd><dt>{t("Term","المدة")}</dt><dd>{formatTerm(r.months,ar)}</dd><dt>{t("Maintenance","الصيانة")}</dt><dd>{money(r.maintenance)}</dd>{Number(r.secondDown)>0&&<><dt>{t("Second down","مقدم ثاني")}</dt><dd>{money(r.secondDown)}</dd></>}{r.equivalent&&<><dt>{t("Equivalent savings","ادخار مكافئ")}</dt><dd>{money(r.budgetPayment)} / {m.result?.criteria.frequency==="quarterly"?t("quarter","ربع سنة"):t("month","شهر")}</dd></>}</dl><button className="btn" onClick={()=>offer(r)}>{t("Open unit & offer","فتح الوحدة والأوفر")}</button></article>)}
+ {m.result.rows.slice(0,expanded.includes(m.id)?30:3).map(r=><article className="floating-ai-match" key={JSON.stringify([r.projectId,r.code,r.floor,r.planId])}><small>{r.projectName} · {r.type||"—"} · {r.floor}</small><b>{r.code} · {r.area} m²</b><small>{r.planName}</small><dl><dt>{t("Sale price","سعر البيع")}</dt><dd>{money(r.price)}</dd><dt>{t("Down payment","المقدم")}</dt><dd>{money(r.down)}</dd><dt>{t("Peak payment","أعلى قسط فعلي")}</dt><dd>{money(r.peakPayment)} / {r.interval===3?t("quarter","ربع سنة"):t("month","شهر")}</dd><dt>{t("Term","المدة")}</dt><dd>{formatTerm(r.months,ar)}</dd><dt>{t("Maintenance","الصيانة")}</dt><dd>{money(r.maintenance)}</dd>{Number(r.secondDown)>0&&<><dt>{t("Second down","مقدم ثاني")}</dt><dd>{money(r.secondDown)}</dd></>}{r.equivalent&&<><dt>{t("Equivalent savings","ادخار مكافئ")}</dt><dd>{money(r.budgetPayment)} / {m.result?.criteria.frequency==="quarterly"?t("quarter","ربع سنة"):t("month","شهر")}</dd></>}</dl><button className="btn" onClick={()=>offer(r)}>{t("Open unit & offer","فتح الوحدة والأوفر")}</button><FavoriteButton unit={{projectId:r.projectId,code:r.code,floor:r.floor}}/></article>)}
  {m.result.rows.length>3&&!expanded.includes(m.id)&&<button type="button" className="btn soft" onClick={()=>setExpanded(old=>[...old,m.id])}>{t("Show more matches","عرض نتائج أكتر")}</button>}
  {m.result.rows.length>30&&expanded.includes(m.id)&&<small>{t("Showing the first 30 matches; refine filters for more specific results.","معروض أول 30 نتيجة؛ ضيق شروط البحث لنتائج أدق.")}</small>}
  <small>{t("Checked at ","تم الفحص الساعة ")}{new Date(m.result.at).toLocaleTimeString()} · {t("Maintenance separate; price and availability rechecked at offer generation.","الصيانة منفصلة، والسعر والإتاحة يتراجعوا وقت إصدار الأوفر.")}</small></div>}
