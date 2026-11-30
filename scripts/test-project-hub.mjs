@@ -32,3 +32,20 @@ assert.match(api,/filter\(a=>!a.hidden\)/);
 assert.match(hub,/fetch\("\/api\/marketing\?projectId="/);
 assert.match(fs.readFileSync("src/components/AdminPanel.tsx","utf8"),/<MarketingAdmin projects=\{items\}/);
 console.log("PASS database-backed marketing admin, hidden asset enforcement, restoration, Drive file validation and owner authorization");
+
+import {projectBrand,brandImageUrl} from "../src/lib/project-branding.ts";
+for(const id of ["cairo-plaza","kawn","nasa","vida","aqmar","panorama","company"]){
+ const brand=projectBrand[id];assert.ok(brand.logo,id+" logo");
+ for(const image of [brand.logo,brand.cover].filter(Boolean)){
+ assert.ok(projectAssets(id).some(a=>a.key===image.key),id+" registered original artwork "+image.key);
+ assert.ok(brandImageUrl(id,image).startsWith("/api/marketing?"));
+ }
+}
+const cards=fs.readFileSync("src/components/HomeProjectCards.tsx","utf8");
+assert.match(cards,/filter\(u=>isAvailable\(u.status\)\)/);
+assert.match(cards,/available:null/);assert.match(cards,/30000/);
+const lang=fs.readFileSync("src/components/LanguageProvider.tsx","utf8");
+assert.match(lang,/useState<Language>\("ar"\)/);
+assert.match(lang,/localStorage.setItem\("atelier-language",v\)/);
+assert.match(fs.readFileSync("src/app/layout.tsx","utf8"),/<html lang="ar" dir="rtl">/);
+console.log("PASS portfolio original project logos and covers, live availability, Arabic default and persistent language preference");

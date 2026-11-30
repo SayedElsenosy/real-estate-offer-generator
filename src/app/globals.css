@@ -192,3 +192,26 @@ html[dir="rtl"] .shell > .main,.shell[dir="rtl"] > .main,.shell:dir(rtl) > .main
 .floating-ai-avatar{overflow:hidden;padding:0;border-radius:50%}
 @media(max-width:760px){.floating-ai-launcher:has(.rafiq-avatar-image){width:62px;height:62px}.rafiq-greeting{bottom:75px;max-width:205px;font-size:12px;padding:9px 12px}}
 @media(prefers-reduced-motion:reduce){.rafiq-greeting{animation:none}}
+
+/* Project portfolio: original artwork, brand identity, responsive quick actions. */
+.branded-project-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px}
+.branded-project{padding:9px;border-top:3px solid var(--project-accent);overflow:hidden}
+.project-brand-hero{position:relative;display:grid;place-items:center;min-height:174px;border-radius:15px;overflow:hidden;background:linear-gradient(145deg,#f6faf6,#e4eee6)}
+.project-cover{position:absolute;inset:0}.project-cover .project-artwork{width:100%;height:100%;display:block}.project-cover img{width:100%;height:100%;object-fit:cover;display:block}.project-cover .project-brand-fallback{display:none}
+.project-logo-panel{display:grid;place-items:center;width:86%;padding:12px;min-height:95px;background:#fff;border-radius:14px;z-index:1}
+.project-logo-panel.dark{background:#111719;color:#fff}
+.project-logo-panel.over-cover{align-self:end;justify-self:start;width:49%;min-height:69px;margin:10px;padding:7px;box-shadow:0 4px 20px #0002}
+.project-artwork{position:relative;display:block;width:100%;overflow:hidden}
+.project-artwork img{display:block;width:100%;height:100%;object-fit:contain}
+.project-artwork.cropped img{position:absolute;max-width:none;max-height:none;object-fit:fill}
+.project-logo-panel .project-artwork{max-width:190px;max-height:120px}
+.project-logo-panel .project-artwork:not(.cropped){height:75px}
+.project-logo-panel.over-cover .project-artwork{max-height:65px}
+.project-brand-fallback{font-size:clamp(15px,3vw,25px);font-weight:800;text-align:center;color:var(--project-accent)}
+.project-logo-panel.dark .project-brand-fallback{color:white}
+.project-brand-hero .project-arrow{z-index:2;color:#163c32}
+.project-category{font-size:11px;font-weight:700;color:var(--project-accent)}
+.project-availability{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:#42705b}.project-availability b{font-size:17px;color:#174d3d}.project-availability i{width:7px;height:7px;border-radius:50%;background:#47a575}
+.project-card-links{margin-top:auto;display:grid;gap:7px;padding-top:9px;border-top:1px solid #e7eee7}.project-primary-link{display:flex;justify-content:space-between;align-items:center;background:var(--project-accent);color:white;padding:9px 10px;border-radius:10px;font-size:13px;font-weight:700}.project-quicklinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.project-quicklinks a{text-align:center;font-size:11px;padding:8px 2px;background:#eef4ef;color:#254b3b;border-radius:8px;overflow-wrap:anywhere}.project-quicklinks a:hover{background:#dbece0}
+@media(max-width:760px){.shell .branded-project-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.branded-project{padding:6px;border-radius:17px}.project-brand-hero{min-height:135px;border-radius:12px}.project-logo-panel.over-cover{width:65%;min-height:48px;margin:6px;padding:5px}.project-logo-panel.over-cover .project-artwork{max-height:48px}.project-logo-panel{min-height:74px;padding:8px}.project-category{font-size:10px}.project-quicklinks a{font-size:10px;padding:7px 1px}.project-primary-link{font-size:11px;padding:8px 6px}.project-availability{font-size:10px}.project-availability b{font-size:15px}}
+@media(max-width:350px){.shell .branded-project-grid{grid-template-columns:1fr}}

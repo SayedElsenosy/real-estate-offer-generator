@@ -297,12 +297,16 @@ const translationMap: Record<string, string> = {
   "Awaiting verified DWG layer and unit-boundary extraction. Inventory and quotation calculations remain available; no inaccurate map is shown.": "جارٍ تجهيز استخراج طبقات وحدود الوحدات من DWG بشكل موثّق. المخزون وحسابات العروض مستمران في العمل دون عرض خريطة غير دقيقة.",
   "Cairo Plaza engineering DWG registered; accurate interactive maps will appear after CAD verification.": "تم اعتماد ملف DWG الهندسي لكايرو بلازا، وستظهر الخرائط التفاعلية الدقيقة بعد فحص ملف CAD."
 };
-const Context = createContext<{language:Language;setLanguage:(v:Language)=>void}>({language:"en",setLanguage:()=>{}});
+const Context = createContext<{language:Language;setLanguage:(v:Language)=>void}>({language:"ar",setLanguage:()=>{}});
 export function LanguageProvider({children}:{children:React.ReactNode}) {
-  const [language,setLanguage]=useState<Language>("en");
-  // English is the default on every fresh page load. A visitor can switch
-  // to Arabic for the current navigation session, but an old browser setting
-  // must not unexpectedly make every new visit start in Arabic.
+  const [language,setLanguageState]=useState<Language>("ar");
+  useEffect(()=>{
+    try{const saved=localStorage.getItem("atelier-language");if(saved==="en"||saved==="ar")setLanguageState(saved);}catch{}
+  },[]);
+  function setLanguage(v:Language){
+    setLanguageState(v);
+    try{localStorage.setItem("atelier-language",v);}catch{}
+  }
   useEffect(()=>{
     document.documentElement.lang=language;
     document.documentElement.dir=language==="ar"?"rtl":"ltr";

@@ -5,6 +5,7 @@ import ArchitecturalPlan from "@/components/ArchitecturalPlan";
 import { useLiveInventory } from "@/hooks/useLiveInventory";
 import { readWorkspaceRoute,workspaceHref,workspaceProject,type WorkspaceRoute } from "@/lib/workspace-navigation";
 import { Sidebar } from "@/components/Sidebar";
+import {HomeProjectCards} from "@/components/HomeProjectCards";
 import {PwaInstall} from "@/components/PwaInstall";
 import {marketingOnlyProjects} from "@/lib/marketing-catalog";
 import {FloatingAssistant} from "@/components/FloatingAssistant";
@@ -116,7 +117,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     const chosen=bootstrap.projects.find(p=>p.id===projectId);
     if(chosen&&route.view!=="home")return <div onClickCapture={workspaceClick}><WorkspaceProject key={chosen.id} bootstrap={bootstrap} projectId={chosen.id} route={route} onProjectChange={id=>navigate(workspaceHref(route.view,id))}/></div>;
     const ar = language === "ar";
-    const palettes = ["mint", "sand", "blue", "rose", "sage"];
+
     return <div onClickCapture={workspaceClick}><div className="shell workspace-home">
       <Sidebar active="home" email={bootstrap.email} shared={bootstrap.email === "Private link access"} />
       <main className="main project-dashboard">
@@ -128,13 +129,9 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
           <div className="hero-count"><strong>{String(bootstrap.projects.length).padStart(2,"0")}</strong><span>{ar ? "مشاريع" : "Projects"}</span></div>
         </section>
         <PwaInstall/><a className="btn" style={{marginTop:14}} href="/studio?view=search">{ar?"البحث بالميزانية والمساعد الذكي":"Budget search & AI assistant"}</a><div className="dashboard-section"><h2>{ar ? "اختر المشروع" : "Explore projects"}</h2><span>{ar ? "اختر للبدء" : "Choose to get started"}</span></div>
-        <div className="project-grid">
-          {bootstrap.projects.map((project,i) => <a className={"project-tile "+palettes[i%palettes.length]} key={project.id} href={workspaceHref("overview",project.id)} style={{animationDelay:Math.min(i,8)*45+"ms"}}>
-            <div className="project-tile-art" aria-hidden="true"><svg viewBox="0 0 180 90" fill="none"><path d="M28 75V37L64 19V75M64 19L100 37V75M100 75V11L139 29V75M139 29L156 20V75M16 75H166M39 41L54 34M39 52L54 45M39 63L54 56M76 39L89 45M76 51L89 57M112 29L127 36M112 42L127 49M112 55L127 62" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg><span className="project-arrow">{ar ? "↖" : "↗"}</span></div>
-            <div className="project-tile-body"><span className="eyebrow">{ar ? "المشروع" : "PROJECT"} / {String(i+1).padStart(2,"0")}</span><h2>{project.name}</h2><span className="project-open">{ar ? "عرض الوحدات والتفاصيل" : "Explore units & details"} <span aria-hidden="true">{ar ? "←" : "→"}</span></span></div>
-          </a>)}
-        </div>
-        <div className="dashboard-section"><h2>{ar?"مكتبات تسويقية إضافية":"Additional marketing libraries"}</h2></div><div className="project-grid">{marketingOnlyProjects.map(p=><a className="project-tile" key={p.id} href={workspaceHref("marketing",p.id)}><div className="project-tile-body"><span className="eyebrow">{ar?"مكتبة تسويقية فقط":"MARKETING ONLY"}</span><h2>{p.name}</h2><span className="project-open">{ar?"عرض المواد":"Explore materials"} ↗</span></div></a>)}</div>
+        <HomeProjectCards projects={bootstrap.projects} ar={ar}/>
+        <div className="dashboard-section"><h2>{ar?"مكتبات تسويقية إضافية":"Additional marketing libraries"}</h2></div>
+        <HomeProjectCards projects={[...marketingOnlyProjects]} ar={ar} libraryOnly/>
         {!bootstrap.projects.length && <p className="panel">{ar ? "لا توجد مشاريع متاحة حاليًا." : "No projects available."}</p>}
       </main>
     </div></div>;
