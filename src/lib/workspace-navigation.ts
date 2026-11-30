@@ -1,12 +1,13 @@
-export type WorkspaceRoute={view:"home"|"studio"|"plans";projectId:string;unitCode:string;unitFloor:string};
+export type WorkspaceRoute={view:"home"|"studio"|"plans"|"overview"|"marketing";projectId:string;unitCode:string;unitFloor:string};
 export function readWorkspaceRoute(path:string,search:string):WorkspaceRoute{
  const q=new URLSearchParams(search),projectId=q.get("projectId")||"";
- const view=path==="/plans"?"plans":path==="/studio"&&projectId?"studio":"home";
+ const section=q.get("view");
+ const view:WorkspaceRoute["view"]=path==="/plans"?"plans":path==="/studio"&&projectId?(section==="overview"?"overview":section==="marketing"?"marketing":"studio"):"home";
  return {view,projectId:view==="home"?"":projectId,unitCode:view==="studio"?q.get("unitCode")||"":"",unitFloor:view==="studio"?q.get("unitFloor")||"":""};
 }
 export function workspaceHref(view:WorkspaceRoute["view"],projectId="",shared=false){
  if(view==="home")return shared?"/shared":"/studio";
- return (view==="plans"?"/plans":"/studio")+(projectId?"?projectId="+encodeURIComponent(projectId):"");
+ return (view==="plans"?"/plans":"/studio")+(projectId?"?projectId="+encodeURIComponent(projectId):"")+(projectId&&(view==="overview"||view==="marketing")?"&view="+view:"");
 }
 export function workspaceProject(route:WorkspaceRoute,ids:string[],last=""){
  if(route.view==="home")return "";

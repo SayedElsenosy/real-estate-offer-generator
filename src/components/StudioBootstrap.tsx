@@ -5,6 +5,8 @@ import ArchitecturalPlan from "@/components/ArchitecturalPlan";
 import { useLiveInventory } from "@/hooks/useLiveInventory";
 import { readWorkspaceRoute,workspaceHref,workspaceProject,type WorkspaceRoute } from "@/lib/workspace-navigation";
 import { Sidebar } from "@/components/Sidebar";
+import {PwaInstall} from "@/components/PwaInstall";
+import {ProjectHub} from "@/components/ProjectHub";
 import Studio from "@/components/Studio";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -118,9 +120,9 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
           <p>{ar ? "اختر مشروعًا لاستكشاف الوحدات والأسعار وإنشاء عرض مخصص." : "Explore live units, prices and payment plans. Create a tailored property offer."}</p></div>
           <div className="hero-count"><strong>{String(bootstrap.projects.length).padStart(2,"0")}</strong><span>{ar ? "مشاريع" : "Projects"}</span></div>
         </section>
-        <div className="dashboard-section"><h2>{ar ? "اختر المشروع" : "Explore projects"}</h2><span>{ar ? "اختر للبدء" : "Choose to get started"}</span></div>
+        <PwaInstall/><div className="dashboard-section"><h2>{ar ? "اختر المشروع" : "Explore projects"}</h2><span>{ar ? "اختر للبدء" : "Choose to get started"}</span></div>
         <div className="project-grid">
-          {bootstrap.projects.map((project,i) => <a className={"project-tile "+palettes[i%palettes.length]} key={project.id} href={"/studio?projectId="+encodeURIComponent(project.id)} style={{animationDelay:Math.min(i,8)*45+"ms"}}>
+          {bootstrap.projects.map((project,i) => <a className={"project-tile "+palettes[i%palettes.length]} key={project.id} href={workspaceHref("overview",project.id)} style={{animationDelay:Math.min(i,8)*45+"ms"}}>
             <div className="project-tile-art" aria-hidden="true"><svg viewBox="0 0 180 90" fill="none"><path d="M28 75V37L64 19V75M64 19L100 37V75M100 75V11L139 29V75M139 29L156 20V75M16 75H166M39 41L54 34M39 52L54 45M39 63L54 56M76 39L89 45M76 51L89 57M112 29L127 36M112 42L127 49M112 55L127 62" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg><span className="project-arrow">{ar ? "↖" : "↗"}</span></div>
             <div className="project-tile-body"><span className="eyebrow">{ar ? "المشروع" : "PROJECT"} / {String(i+1).padStart(2,"0")}</span><h2>{project.name}</h2><span className="project-open">{ar ? "عرض الوحدات والتفاصيل" : "Explore units & details"} <span aria-hidden="true">{ar ? "←" : "→"}</span></span></div>
           </a>)}
@@ -150,6 +152,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
 function WorkspaceProject({bootstrap,projectId,route,onProjectChange}:{bootstrap:Bootstrap;projectId:string;route:WorkspaceRoute;onProjectChange:(id:string)=>void}){
  const includeFloors=!["cairo-plaza","nasa","vida","kawn"].includes(projectId);
  const inventory=useLiveInventory(projectId,includeFloors);
+ if(route.view==="overview"||route.view==="marketing")return <ProjectHub project={bootstrap.projects.find(p=>p.id===projectId)!} email={bootstrap.email} inventory={inventory} marketing={route.view==="marketing"}/>;
  if(route.view==="plans")return <ArchitecturalPlan email={bootstrap.email} projects={bootstrap.projects} projectId={projectId} onProjectChange={onProjectChange} inventory={inventory}/>;
  return <Studio key={route.unitCode+"|"+route.unitFloor} email={bootstrap.email} projects={bootstrap.projects} initialProjectId={projectId} onProjectChange={onProjectChange} inventory={inventory} requestedUnitCode={route.unitCode} requestedUnitFloor={route.unitFloor}/>;
 }

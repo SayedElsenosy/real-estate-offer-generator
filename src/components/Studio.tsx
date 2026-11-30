@@ -147,7 +147,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
           {projects.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></label></div>
     </header>
-    <div className="actionline" style={{marginBottom:14}}><Link className="btn soft" href={"/plans?projectId="+encodeURIComponent(projectId)}>{tr("Interactive Plans")}</Link><span className="pill">{project?.paymentPlans.length||0} {tr("Payment plan options")}</span></div>
+    <div className="actionline" style={{marginBottom:14}}><Link className="btn soft" href={"/studio?projectId="+encodeURIComponent(projectId)+"&view=overview"}>{tr("Overview")}</Link><Link className="btn soft" href={"/plans?projectId="+encodeURIComponent(projectId)}>{tr("Interactive Plans")}</Link><span className="pill">{project?.paymentPlans.length||0} {tr("Payment plan options")}</span></div>
     {(error||offerError) && <div className="notice" role="alert" style={{marginBottom:18}}>{error||offerError}</div>}
     <div className="muted" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:8}}>
       <span>{tr("Auto-refresh every 10 seconds while this tab is open")}</span>
