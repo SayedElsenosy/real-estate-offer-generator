@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const css=fs.readFileSync("src/app/globals.css","utf8");
+const mobile=css.slice(css.indexOf("/* Phone and small-tablet navigation"));
+assert.match(css,/\.shell > \.sidebar\{width:60px;height:calc\(100dvh - 24px\);min-height:0;position:sticky/,"desktop rail preserved");
+assert.match(mobile,/@media\(max-width:760px\)/);
+assert.match(mobile,/\.shell\{display:block;grid-template-columns:none;gap:0;padding:8px 8px calc\(88px \+ env\(safe-area-inset-bottom,0px\)\)/,"reserve space for fixed navigation");
+assert.match(mobile,/\.shell > \.sidebar\{position:fixed;z-index:1000;top:auto;bottom:calc\(8px \+ env\(safe-area-inset-bottom,0px\)\);left:10px;right:10px;width:auto;height:64px/);
+assert.match(mobile,/flex-direction:row;align-items:center;justify-content:space-between/);
+assert.match(mobile,/\.sidebar \.menu a,\.sidebar \.lang-toggle\{width:46px;height:46px;min-height:46px/);
+assert.match(mobile,/\.sidebar \.lang-toggle\{margin:0/);
+const sidebar=fs.readFileSync("src/components/Sidebar.tsx","utf8");
+assert.match(sidebar,/aria-current=\{active===item.key\?"page":undefined\}/);
+assert.match(sidebar,/!shared \|\| item.key !== "admin"/);
+console.log("PASS mobile fixed bottom navigation, safe area, touch targets, desktop rail and shared access");
