@@ -8,6 +8,7 @@ import { unitKey } from "@/lib/unit-code";
 import { useLanguage } from "@/components/LanguageProvider";
 import { calculateSchedule, type PaymentTerms } from "@/lib/payment";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
+import {FavoriteButton} from "@/components/FavoritesPanel";
 import {CustomerLinkButton} from "@/components/CustomerLinkButton";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import { VidaBrochurePreview } from "@/components/VidaBrochurePreview";
@@ -230,6 +231,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
               <div className="detailrow"><span>{tr("Outdoor area")}</span><b>{unit.foodPricing.outdoorAreaSqm} m²</b></div>
               <div className="detailrow"><span>{tr("Outdoor price per sqm")}</span><b>{nicePrice(unit.foodPricing.outdoorRateEgp)}</b></div>
             </>}
+            <FavoriteButton unit={{projectId,code:unit.code,floor:unit.floor}}/>
             <UnitSourceDetails projectId={projectId} code={unit.code} floor={unit.floor}/>
             {projectId==="vida"&&<VidaBrochurePreview code={unit.code} floor={unit.floor}/>}
           </> : <p className="muted">{tr("Current price, location and availability appear here once you select a unit.")}</p>}

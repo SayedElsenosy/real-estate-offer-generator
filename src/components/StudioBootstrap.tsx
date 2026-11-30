@@ -8,6 +8,7 @@ import { Sidebar } from "@/components/Sidebar";
 import {HomeProjectCards} from "@/components/HomeProjectCards";
 import {PwaInstall} from "@/components/PwaInstall";
 import {marketingOnlyProjects} from "@/lib/marketing-catalog";
+import {FavoritesPanel} from "@/components/FavoritesPanel";
 import {InventoryNotifications} from "@/components/InventoryNotifications";
 import {FloatingAssistant} from "@/components/FloatingAssistant";
 import {BudgetSearch} from "@/components/BudgetSearch";
@@ -153,7 +154,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     </div>
   </main>;
   }
-  return <>{renderWorkspace()}{bootstrap&&route&&<FloatingAssistant activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:lastProject.current} projectNames={bootstrap.projects} onNavigate={navigate}/>} {bootstrap&&route&&<InventoryNotifications projects={bootstrap.projects} onNavigate={navigate} home={route.view==="home"}/>}</>;
+  return <>{renderWorkspace()}{bootstrap&&route&&<FloatingAssistant activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:lastProject.current} projectNames={bootstrap.projects} onNavigate={navigate}/>} {bootstrap&&route&&<InventoryNotifications projects={bootstrap.projects} onNavigate={navigate} home={route.view==="home"}/>} {bootstrap&&route&&<FavoritesPanel onNavigate={navigate}/>}</>;
 }
 
 /** One live inventory poll per selected project, reused across both views. */
