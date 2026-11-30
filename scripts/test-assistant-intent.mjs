@@ -12,3 +12,27 @@ assert.equal(parseAssistantOutput(JSON.stringify(actual)).data.criteria.sort,"pa
 assert.equal(parseAssistantOutput(JSON.stringify({...actual,criteria:{...actual.criteria,maxDown:"400000"}})).success,false);
 assert.equal(parseAssistantOutput(JSON.stringify({...actual,criteria:{...actual.criteria,maxPayment:50000,frequency:"any"}})).success,false);
 console.log("PASS reproduced 422 sort any, exact Arabic ground-floor shop fast path, strict financial constraints and follow-up safety");
+
+import {followupIntent,applyAssistantUpdate,formatTerm} from "../src/lib/assistant-intent.ts";
+import {searchProject} from "../src/lib/budget-search.ts";
+const projects=[{id:"cairo-plaza",name:"Cairo Plaza"},{id:"kawn",name:"Kawn"}];
+let state=simpleIntent("عايز محل أرضي").criteria;
+state=followupIntent("خليها في كايرو بلازا",state,projects).criteria;
+state=followupIntent("اه قسط 70 الف في الشهر",state,projects).criteria;
+assert.equal(state.maxPayment,70000);assert.equal(state.frequency,"monthly");
+state=followupIntent("طيب لو 100",state,projects).criteria;
+assert.equal(state.maxPayment,100000);assert.equal(state.category,"commercial");assert.equal(state.floor,"ground");assert.deepEqual(state.projectIds,["cairo-plaza"]);
+const repeated=followupIntent("لاء انا قولتلك ارضي",state,projects).criteria;assert.deepEqual(repeated,state);
+const bad=applyAssistantUpdate(JSON.stringify({updates:{maxPayment:100000,category:"all",floor:"",projectIds:[]},action:"search",clarification:""}),state,"طيب لو 100");
+assert.deepEqual(bad.criteria,state);
+const bad2=applyAssistantUpdate(JSON.stringify({updates:{maxPayment:90000,category:"office",floor:"2",projectIds:["kawn"]},action:"search",clarification:""}),state,"القسط 90 الف");
+assert.equal(bad2.criteria.category,"commercial");assert.equal(bad2.criteria.floor,"ground");assert.deepEqual(bad2.criteria.projectIds,["cairo-plaza"]);
+assert.equal(followupIntent("طيب لو 100 جنيه",state,projects).criteria.maxPayment,100);
+assert.equal(followupIntent("قسط ١٠٠ ألف في الشهر",state,projects).criteria.maxPayment,100000);
+assert.equal(followupIntent("عايز محل أرضي بمقدم 400 ألف",state,projects),null);
+assert.equal(formatTerm(80,true),"6 سنوات و8 شهور");assert.equal(formatTerm(80,false),"6 years and 8 months");
+const p={id:"cairo-plaza",name:"Cairo Plaza",paymentPlans:[{id:"p",name:"80 months",downPaymentPct:"1.25",maintenancePct:"6",months:80,startOffsetMonths:1,installmentIntervalMonths:1}]};
+const u={code:"shop",floor:"0",price:"4000000",area:"50",status:"Available",type:"Shop"};
+const found=searchProject(p,[u,{...u,code:"office",type:"Office",floor:"2"},{...u,code:"clinic",type:"clinic",floor:"5"},{...u,code:"upper-shop",floor:"1"}],state,new Date("2026-11-30T12:00:00Z"),1);
+assert.deepEqual(found.results.map(r=>r.code),["shop"]);
+console.log("PASS screenshot conversation 70k to 100k preserves Cairo Plaza commercial ground, excludes offices/clinics, and formats 80 months");

@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
-import {simpleIntent} from "@/lib/assistant-intent";
+import {followupIntent,formatTerm} from "@/lib/assistant-intent";
 import {aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
 import {runLiveBudgetSearch,type LiveBudgetResult} from "@/lib/live-budget-client";
 import type {BudgetMatch} from "@/lib/budget-search";
@@ -24,7 +24,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  const lines:string[]=[];
  lines.push(t("Projects: ","المشاريع: ")+(c.projectIds.length?c.projectIds.map(id=>projectNames.find(p=>p.id===id)?.name||id).join(", "):t("All","الكل")));
  if(c.category!=="all")lines.push(t("Activity: ","النشاط: ")+({commercial:t("Commercial","تجاري"),office:t("Office","إداري"),clinic:t("Medical","طبي"),residential:t("Residential","سكني"),all:t("All","الكل")}[c.category]));
- if(c.floor)lines.push(t("Floor: ","الدور: ")+c.floor);
+ if(c.floor)lines.push(t("Floor: ","الدور: ")+(c.floor==="ground"?t("Ground","أرضي"):c.floor==="basement"?t("Basement","بدروم"):c.floor));
  if(c.maxDown!==null)lines.push(t("Maximum down: ","أقصى مقدم: ")+money(c.maxDown));
  if(c.maxPayment!==null)lines.push(t("Maximum payment: ","أقصى قسط: ")+money(c.maxPayment)+" "+(c.frequency==="quarterly"?t("quarterly","ربع سنوي"):t("monthly","شهري")));
  else if(c.frequency!=="any")lines.push(c.frequency==="quarterly"?t("Quarterly payments","أقساط ربع سنوية"):t("Monthly payments","أقساط شهرية"));
@@ -42,13 +42,12 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  const history=messages.filter(m=>!m.error&&!m.result).slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1000)}));
  add({role:"user",content:text});
  try{
- const local=!criteria&&!messages.some(m=>m.role==="assistant"&&!m.error)?simpleIntent(text):null;
+ const local=followupIntent(text,criteria,projectNames);
  const r=local?null:await fetch("/api/sales-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history,previousCriteria:criteria,activeProject,language}),signal:ac.signal});
  const b=local??await r!.json();if(r&&!r.ok)throw Error(b.error||"AI unavailable");
  const parsed=aiIntent.parse(b);if(ac.signal.aborted)return;
- if(local){setCriteria(parsed.criteria);await runSearch(parsed.criteria,ac);}
- else if(parsed.clarification.trim()){if(hasFilter(parsed.criteria))setCriteria(parsed.criteria);add({role:"assistant",content:parsed.clarification});}
- else if(hasFilter(parsed.criteria)){setCriteria(parsed.criteria);add({role:"assistant",content:t("I understood these requirements. Confirm to search live inventory:","فهمت طلبك بالشروط دي. أكد البحث عشان أجيبلك الوحدات المتاحة:"),criteria:parsed.criteria});}
+ if(parsed.clarification.trim()){if(hasFilter(parsed.criteria))setCriteria(parsed.criteria);add({role:"assistant",content:parsed.clarification});}
+ else if(hasFilter(parsed.criteria)){setCriteria(parsed.criteria);add({role:"assistant",content:t("Searching with these requirements:","هدور بالشروط دي:")+"\n"+describe(parsed.criteria)});await runSearch(parsed.criteria,ac);}
  else add({role:"assistant",content:t("Tell me the project, activity, budget or preferred payment term.","قولي المشروع أو النشاط أو الميزانية أو مدة السداد اللي محتاجها.")});
  }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("I couldn't reach the AI right now. Retry or open manual search.","المساعد مش قادر يرد دلوقتي. جرب تاني أو افتح البحث اليدوي."),error:true});}
  finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
@@ -81,7 +80,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  {messages.map(m=><div key={m.id} className={"floating-ai-message "+m.role}><div className={"floating-ai-bubble "+m.role}>{m.content}</div>
  {m.criteria&&<div className="floating-ai-match"><div className="floating-ai-criteria">{describe(m.criteria)}</div><button className="btn" type="button" disabled={busy} onClick={()=>void search(m.criteria!)}>{t("Search live inventory","ابحث في الإتاحات")}</button></div>}
  {m.result&&<div className="floating-ai-results">{m.result.failed.length>0&&<p className="notice">{t("Could not check: ","تعذر فحص: ")}{m.result.failed.join(", ")}</p>}{m.result.invalid>0&&<small>{t("Invalid schedules or ambiguous units excluded.","تم استبعاد الخطط غير الصالحة أو الوحدات الملتبسة.")}</small>}
- {m.result.rows.slice(0,expanded.includes(m.id)?30:3).map(r=><article className="floating-ai-match" key={JSON.stringify([r.projectId,r.code,r.floor,r.planId])}><small>{r.projectName} · {r.type||"—"} · {r.floor}</small><b>{r.code} · {r.area} m²</b><small>{r.planName}</small><dl><dt>{t("Sale price","سعر البيع")}</dt><dd>{money(r.price)}</dd><dt>{t("Down payment","المقدم")}</dt><dd>{money(r.down)}</dd><dt>{t("Peak payment","أعلى قسط فعلي")}</dt><dd>{money(r.peakPayment)} / {r.interval===3?t("quarter","ربع سنة"):t("month","شهر")}</dd><dt>{t("Term","المدة")}</dt><dd>{r.months/12} {t("years","سنة")}</dd><dt>{t("Maintenance","الصيانة")}</dt><dd>{money(r.maintenance)}</dd>{Number(r.secondDown)>0&&<><dt>{t("Second down","مقدم ثاني")}</dt><dd>{money(r.secondDown)}</dd></>}{r.equivalent&&<><dt>{t("Equivalent savings","ادخار مكافئ")}</dt><dd>{money(r.budgetPayment)} / {m.result?.criteria.frequency==="quarterly"?t("quarter","ربع سنة"):t("month","شهر")}</dd></>}</dl><button className="btn" onClick={()=>offer(r)}>{t("Open unit & offer","فتح الوحدة والأوفر")}</button></article>)}
+ {m.result.rows.slice(0,expanded.includes(m.id)?30:3).map(r=><article className="floating-ai-match" key={JSON.stringify([r.projectId,r.code,r.floor,r.planId])}><small>{r.projectName} · {r.type||"—"} · {r.floor}</small><b>{r.code} · {r.area} m²</b><small>{r.planName}</small><dl><dt>{t("Sale price","سعر البيع")}</dt><dd>{money(r.price)}</dd><dt>{t("Down payment","المقدم")}</dt><dd>{money(r.down)}</dd><dt>{t("Peak payment","أعلى قسط فعلي")}</dt><dd>{money(r.peakPayment)} / {r.interval===3?t("quarter","ربع سنة"):t("month","شهر")}</dd><dt>{t("Term","المدة")}</dt><dd>{formatTerm(r.months,ar)}</dd><dt>{t("Maintenance","الصيانة")}</dt><dd>{money(r.maintenance)}</dd>{Number(r.secondDown)>0&&<><dt>{t("Second down","مقدم ثاني")}</dt><dd>{money(r.secondDown)}</dd></>}{r.equivalent&&<><dt>{t("Equivalent savings","ادخار مكافئ")}</dt><dd>{money(r.budgetPayment)} / {m.result?.criteria.frequency==="quarterly"?t("quarter","ربع سنة"):t("month","شهر")}</dd></>}</dl><button className="btn" onClick={()=>offer(r)}>{t("Open unit & offer","فتح الوحدة والأوفر")}</button></article>)}
  {m.result.rows.length>3&&!expanded.includes(m.id)&&<button type="button" className="btn soft" onClick={()=>setExpanded(old=>[...old,m.id])}>{t("Show more matches","عرض نتائج أكتر")}</button>}
  {m.result.rows.length>30&&expanded.includes(m.id)&&<small>{t("Showing the first 30 matches; refine filters for more specific results.","معروض أول 30 نتيجة؛ ضيق شروط البحث لنتائج أدق.")}</small>}
  <small>{t("Checked at ","تم الفحص الساعة ")}{new Date(m.result.at).toLocaleTimeString()} · {t("Maintenance separate; price and availability rechecked at offer generation.","الصيانة منفصلة، والسعر والإتاحة يتراجعوا وقت إصدار الأوفر.")}</small></div>}
