@@ -25,3 +25,6 @@ const component=fs.readFileSync("src/components/CairoPlazaInteractiveMap.tsx","u
 assert.ok(!component.includes("<circle r={isSelected"),"Legacy marker still present");
 assert.ok(!component.includes("return <g key={shape.code}"),"Legacy marker branch still present");
 console.log(`PASS: ${sum} interactive polygons, zero marker fallbacks, ${reviews} review-tagged boundaries`);
+
+import {execFileSync} from "node:child_process";
+execFileSync(process.execPath,["--experimental-strip-types","scripts/test-cairo-geometry-match.mjs"],{stdio:"inherit"});

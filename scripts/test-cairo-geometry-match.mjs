@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {matchCairoGeometry,cairoCodeKey} from "../src/lib/cairo-geometry-match.ts";
+const shape=code=>({code,d:"M0,0 L1,0 L1,1 Z"});
+const live=(code,floor)=>({code,floor});
+let s=[shape("A/BA/SR/03A"),shape("A/BA/SR/03B")],u=[live("A/BA/SH/03a","-1")];
+assert.equal(matchCairoGeometry(s,u,"-1").assignments.get(s[0]),u[0]);
+assert.equal(matchCairoGeometry(s,u,"-1").assignments.has(s[1]),false);
+s=[shape("A/GR/SR/25A"),shape("A/GR/SR/25B")];u=[live("A/GR/SR/25","0")];
+assert.equal(matchCairoGeometry(s,u,"0").assignments.size,2);
+u.push(live("A/GR/SR/25A","0"));
+assert.equal(matchCairoGeometry(s,u,"0").assignments.size,1);
+assert.equal(matchCairoGeometry(s,u,"0").unmatched.length,1);
+assert.notEqual(cairoCodeKey("A/GR/SR/05"),cairoCodeKey("A/GR/SH/05"));
+assert.equal(cairoCodeKey("B/GR/SH/4a"),cairoCodeKey("B/GR/SH/04-a"));
+assert.equal(cairoCodeKey("I/2ND/F&B/01"),cairoCodeKey("I/2ND/SH/01"));
+assert.equal(matchCairoGeometry([shape("I/2ND/F&B/01")],[live("I/2ND/SH/01","1")],"2").assignments.size,0);
+console.log("PASS Cairo geometry aliases, merged parent and conflicts");

@@ -2,6 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 import { unitKey } from "@/lib/unit-code";
+import { matchCairoGeometry } from "@/lib/cairo-geometry-match";
 import { useLanguage } from "@/components/LanguageProvider";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import basement from "@/data/cairo-svg-floor--1.json";
@@ -44,30 +45,19 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
   const [filter,setFilter]=useState<SaleStatus|"all">("all");
   const model=data[floor]||data["0"];
   const floorName=t(model.name,({"Basement":"البدروم","Ground":"الأرضي","First":"الأول","Second":"الثاني","Third":"الثالث","Fourth":"الرابع","Fifth":"الخامس","Sixth":"السادس"} as Record<string,string>)[model.name]||model.name);
-  const units=useMemo(()=>{
-    const unique=new Map<string,LiveUnit[]>();
-    for(const u of inventory){
-      // Match each unit by code within the current floor. Never borrow
-      // status/price from another floor for duplicate codes.
-      const key=unitKey(u.code);
-      unique.set(key,[...(unique.get(key)||[]),u]);
-    }
-    return model.units.map(shape=>{
-      const candidates=(unique.get(unitKey(shape.code))||[]).filter(u=>{
-        // Source floor codes are BA/GR/FR/...; the external sheet may use
-        // descriptive floor names. The code is the primary unique match.
-        const otherFloor=String(u.floor||"").trim().toLowerCase();
-        return !otherFloor || !/^(\-?\d+)$/.test(otherFloor) ||
-          Number(otherFloor)===Number(floor);
-      });
-      const live=candidates.length===1?candidates[0]:undefined;
+  const {units,unmatched}=useMemo(()=>{
+    const {assignments,unmatched}=matchCairoGeometry(model.units,inventory,floor);
+    const units=model.units.map(shape=>{
+      const live=assignments.get(shape);
       const sale:SaleStatus=live?stateOf(live.status):"soldout";
       return {shape,live,sale};
     });
+    return {units,unmatched};
   },[inventory,model,floor]);
   const chosen=units.find(x=>unitKey(x.shape.code)===unitKey(selected));
   const query=unitKey(search);
-  const filtered=units.filter(item=>(!query||unitKey(item.shape.code).includes(query))&&(filter==="all"||item.sale===filter));
+  const matchesSearch=(item:typeof units[number])=>!query||unitKey(item.shape.code).includes(query)||unitKey(item.live?.code||"").includes(query);
+  const filtered=units.filter(item=>matchesSearch(item)&&(filter==="all"||item.sale===filter));
   const counts=units.reduce((acc,item)=>(acc[item.sale]++,acc),{available:0,reserved:0,closed:0,soldout:0} as Record<SaleStatus,number>);
   const selectedStroke="#d09d43";
   return <section className="panel" style={{marginBottom:20}}>
@@ -98,9 +88,10 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
       <svg viewBox="0 0 214 155" role="img" aria-label={t("Cairo Plaza floor plan ","مخطط كايرو بلازا ") + floorName}
         style={{display:"block",width:(zoom*100)+"%",minWidth:680,height:"auto",touchAction:"pan-x pan-y"}}>
         <image href={"/cairo-cad/floor-"+floor+".svg"} x={0} y={0} width={214} height={155} preserveAspectRatio="none"/>
-        {units.map(({shape,sale})=>{
-          const isSelected=chosen?.shape.code===shape.code;
-          const visible=(!query||unitKey(shape.code).includes(query))&&(filter==="all"||sale===filter);
+        {units.map(item=>{
+          const {shape,sale,live}=item;
+          const isSelected=chosen?.shape.code===shape.code||Boolean(live&&chosen?.live===live);
+          const visible=matchesSearch(item)&&(filter==="all"||sale===filter);
           if(!shape.d)return null; // Validation ensures 772/772 source units have polygons.
           return <path key={shape.code} d={shape.d} role="button" tabIndex={0}
             fill={isSelected?selectedStroke:colors[sale].fill}
@@ -110,7 +101,7 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
             strokeLinejoin="round" style={{cursor:"pointer",outline:"none"}}
             onClick={()=>onSelect(shape.code)}
             onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(shape.code);}}}>
-              <title>{shape.code} — {t(colors[sale].en,colors[sale].ar)}{shape.status==="REVIEW"?t(" (engineering review pending)"," (حدود قيد الاعتماد الهندسي)"):""}</title>
+              <title>{live?.code||shape.code} — {t(colors[sale].en,colors[sale].ar)}{shape.status==="REVIEW"?t(" (engineering review pending)"," (حدود قيد الاعتماد الهندسي)"):""}</title>
           </path>;
         })}
       </svg>
@@ -118,6 +109,7 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
     <div style={{fontSize:12,color:"#64748b",marginTop:9}}>
       {t("The CAD engineering drawing is used as a reference. Unit outlines remain subject to final visual verification. Areas, prices and availability come from the live inventory, not polygon measurements.","الخريطة أصلها مخطط CAD الهندسي. الحدود المستخرجة مرجعية حتى المراجعة البصرية النهائية؛ مساحات البيع والأسعار وحالات التوفر تأتي من جدول المخزون، وليس من مساحة المضلع.")}
     </div>
+    {unmatched.length>0&&<div className="notice" style={{marginTop:14}}><strong>{t("Live units awaiting verified geometry","وحدات موجودة في الشيت تحتاج مراجعة الربط الهندسي")} ({unmatched.length})</strong><div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>{unmatched.map((u,i)=><span key={u.code+"-"+i} dir="ltr" className="pill">{u.code}</span>)}</div><p>{t("These units remain available in the studio; no inaccurate outlines are drawn.","الوحدات موجودة في الاستوديو؛ لا يتم رسم حدود غير مؤكدة.")}</p><a className="btn soft" href="/studio?projectId=cairo-plaza">{t("Open Offer Studio","فتح استوديو العروض")}</a></div>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:12,marginTop:16}}>
       <div style={{background:"#f1f5f9",borderRadius:14,padding:16}}>
         <strong>{t("Units","الوحدات")}: {model.units.length}</strong>
@@ -135,7 +127,7 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
             <div className="eyebrow">{t("Selected unit details","تفاصيل الوحدة المختارة")}</div>
             <button type="button" className="btn soft" onClick={()=>onSelect("")}>{t("Close","إغلاق")} ×</button>
           </div>
-          <h2 dir="ltr" style={{margin:"10px 0",textAlign:"right"}}>{chosen.shape.code}</h2>
+          <h2 dir="ltr" style={{margin:"10px 0",textAlign:"right"}}>{chosen.live?.code||chosen.shape.code}</h2>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
             <div><small className="muted">{t("Floor","الدور")}</small><div>{model.name}</div></div>
             <div><small className="muted">{t("Status","الحالة")}</small><div style={{fontWeight:600,color:colors[chosen.sale].fill}}>{t(colors[chosen.sale].en,colors[chosen.sale].ar)}</div></div>
