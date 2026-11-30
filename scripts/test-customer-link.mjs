@@ -7,6 +7,6 @@ assert.equal(await verifyCustomerToken(token,secret+"wrong"),null);assert.equal(
 const read=p=>fs.readFileSync("src/"+p,"utf8");assert.match(read("app/api/customer-offer/create/route.ts"),/await currentUser/);assert.match(read("app/api/customer-offer/view/route.ts"),/await verifyCustomerToken/);assert.doesNotMatch(read("app/api/customer-offer/view/route.ts"),/issueSharedAccessCookie/);assert.match(read("lib/customer-offer.ts"),/isUnitPlanEligible/);assert.match(read("components/Studio.tsx"),/<CustomerLinkButton/);
 console.log("PASS encrypted scoped 7-day customer offer links, tamper protection, live eligibility and no shared-access grant");
 
-assert.match(read("app/api/internal/stock-monitor/route.ts"),/STOCK_MONITOR_SECRET/);
+assert.match(read("lib/stock-monitor-auth.ts"),/STOCK_MONITOR_SECRET/);
 assert.match(read("app/api/internal/stock-monitor/route.ts"),/await observeInventory/);
 assert.match(fs.readFileSync("workers/stock-monitor.mjs","utf8"),/async scheduled/);
