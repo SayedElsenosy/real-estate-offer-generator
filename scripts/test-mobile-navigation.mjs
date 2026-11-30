@@ -13,3 +13,12 @@ const sidebar=fs.readFileSync("src/components/Sidebar.tsx","utf8");
 assert.match(sidebar,/aria-current=\{active===item.key\?"page":undefined\}/);
 assert.match(sidebar,/!shared \|\| item.key !== "admin"/);
 console.log("PASS mobile fixed bottom navigation, safe area, touch targets, desktop rail and shared access");
+
+assert.match(css,/\.sidebar \.mobile-nav-indicator\{display:none\}/);
+assert.match(css,/transition:transform \.45s cubic-bezier\(\.3,1\.3,\.5,1\),width \.3s,height \.3s/);
+assert.match(sidebar,/sessionStorage\.getItem\(storageKey\)/);
+assert.match(sidebar,/position\(link\(previous\),false\)/);
+assert.match(sidebar,/requestAnimationFrame\(\(\)=>position\(link\(active\),true\)\)/);
+assert.match(sidebar,/a\.offsetLeft/);
+assert.match(css,/\.sidebar \.mobile-nav-indicator\{transition:none!important\}/);
+console.log("PASS Broker-style sliding mobile capsule, route remount persistence and reduced motion");

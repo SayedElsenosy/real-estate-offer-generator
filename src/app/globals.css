@@ -145,3 +145,17 @@ html[dir="rtl"] .shell > .main,.shell[dir="rtl"] > .main,.shell:dir(rtl) > .main
   .sidebar .menu a,.sidebar .lang-toggle{width:44px;height:44px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.sidebar .menu a,.sidebar .lang-toggle{transition:none}}
+
+/* Broker-style moving selection capsule, limited to the mobile navigation. */
+.sidebar .mobile-nav-indicator{display:none}
+@media(max-width:760px){
+  .shell > .sidebar{border-radius:999px}
+  .sidebar .menu{position:relative;isolation:isolate;gap:0;justify-content:space-around}
+  .sidebar .menu a{flex:1 1 0;width:auto;border-radius:999px;z-index:1}
+  .sidebar .mobile-nav-indicator{display:block;position:absolute;top:0;left:0;z-index:0;pointer-events:none;opacity:0;border-radius:999px;background:linear-gradient(#e1fff4,#b3f0df);box-shadow:0 8px 18px -8px #03281bc0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),width .3s,height .3s}
+  .sidebar .menu a.active{background:transparent;color:#123d35;box-shadow:none}
+  .sidebar .menu:not(:has(.mobile-nav-indicator[style*="opacity: 1"])) a.active{background:#b3f0df}
+  .sidebar .menu a:not(.active):hover{background:#ffffff12}
+  .sidebar .menu a:active,.sidebar .lang-toggle:active{transform:scale(.96)}
+}
+@media(prefers-reduced-motion:reduce){.sidebar .mobile-nav-indicator{transition:none!important}}
