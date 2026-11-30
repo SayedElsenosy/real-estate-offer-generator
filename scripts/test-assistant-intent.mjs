@@ -36,3 +36,20 @@ const u={code:"shop",floor:"0",price:"4000000",area:"50",status:"Available",type
 const found=searchProject(p,[u,{...u,code:"office",type:"Office",floor:"2"},{...u,code:"clinic",type:"clinic",floor:"5"},{...u,code:"upper-shop",floor:"1"}],state,new Date("2026-11-30T12:00:00Z"),1);
 assert.deepEqual(found.results.map(r=>r.code),["shop"]);
 console.log("PASS screenshot conversation 70k to 100k preserves Cairo Plaza commercial ground, excludes offices/clinics, and formats 80 months");
+
+import {scopedProjects,needsQualification,categoryUse} from "../src/lib/project-search-scope.ts";
+import {categoryMatches} from "../src/lib/budget-search.ts";
+const all=[{id:"cairo-plaza"},{id:"kawn"},{id:"nasa"},{id:"vida"},{id:"aqmar"},{id:"future-unclassified"}];
+const shop=simpleIntent("عايز محل أرضي").criteria;
+assert.deepEqual(scopedProjects(all,shop).map(p=>p.id),["cairo-plaza","kawn","nasa"]);
+for(const q of ["عايز عيادة","عايز مكتب"])assert.deepEqual(scopedProjects(all,simpleIntent(q).criteria).map(p=>p.id),["cairo-plaza","kawn","nasa"]);
+for(const [q,category] of [["عايز شقة","apartment"],["عايز دوبلكس","duplex"],["عايز فيلا","villa"]]){
+ const c=simpleIntent(q).criteria;assert.equal(c.category,category);assert.deepEqual(scopedProjects(all,c).map(p=>p.id),["vida","aqmar"]);assert.ok(needsQualification(c));
+}
+assert.equal(categoryMatches("Apartment","villa"),false);assert.equal(categoryMatches("Duplex","apartment"),false);assert.equal(categoryMatches("TERACE VILLA","villa"),true);assert.equal(categoryMatches("VILLA ROOF","villa"),true);
+assert.equal(categoryUse("clinic"),"business");
+assert.ok(needsQualification(shop));assert.equal(needsQualification({...shop,maxPayment:70000,frequency:"monthly"}),false);
+assert.deepEqual(scopedProjects(all,{...shop,projectIds:["vida"]}),[]);
+assert.equal(searchProject({id:"vida",name:"Vida",paymentPlans:p.paymentPlans},[u],shop,new Date("2026-11-30T12:00:00Z"),1).results.length,0);
+assert.equal(searchProject(p,[{...u,type:"Apartment"}],{...shop,category:"apartment"},new Date("2026-11-30T12:00:00Z"),1).results.length,0);
+console.log("PASS project routing before inventory reads, commercial/medical/office vs residential, exact residential subtypes and discovery question");

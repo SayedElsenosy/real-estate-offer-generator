@@ -16,3 +16,7 @@ assert.match(css,/\.floating-ai\{position:fixed;right:22px;bottom:22px/);
 assert.match(css,/bottom:calc\(85px \+ env\(safe-area-inset-bottom,0px\)\)/);
 assert.match(read("components/BudgetSearch.tsx"),/runLiveBudgetSearch\(c,ac.signal/);
 console.log("PASS floating authenticated AI chat across workspace and admin, bounded conversation, shared live search, mobile safe area and offer links");
+
+assert.match(read("lib/live-budget-client.ts"),/const selected=scopedProjects\(fresh,c\)/);
+assert.match(chat,/needsQualification\(c\)/);
+assert.match(chat,/عرض كل المتاح بدون ميزانية/);

@@ -1,3 +1,4 @@
+import {matchesProject} from "./project-search-scope.ts";
 import {calculateSchedule} from "./payment.ts";
 import {calculateVidaWorkbookSchedule,isVidaWorkbookPlanId} from "./vida-payments.ts";
 import {isAvailable} from "./availability.ts";
@@ -11,7 +12,7 @@ const norm=(x:string)=>x.normalize("NFKC").toLowerCase().trim().replace(/[\u064b
 export function categoryMatches(type:string|undefined,category:BudgetCriteria["category"]){
  if(category==="all")return true;
  const k=norm(type||"");
- const categories:Record<string,string[]>={commercial:["retail","shop","shops","commercial","commercail","showroom","food and beverage","restaurant","restaurants","pharmacy","hyper market","huper market","hypermarket","تجاري","محل","محلات","صيدلية","مطعم"],office:["office","offices","admin","administrative","sky office","إداري","اداري","مكتب","مكاتب"],clinic:["clinic","clinics","medical","طبي","عيادة","عيادات"],residential:["apartment","apartments","duplex","penthouse","family house tarrace","family house roof","villa roof","terace villa","villa","townhouse","studio","سكني","شقة","دوبلكس","فيلا"]};
+ const categories:Record<string,string[]>={apartment:["apartment","apartments","شقة","شقه","شقق"],duplex:["duplex","دوبلكس"],villa:["villa","villa roof","terace villa","terrace villa","فيلا","فلل"],commercial:["retail","shop","shops","commercial","commercail","showroom","food and beverage","restaurant","restaurants","pharmacy","hyper market","huper market","hypermarket","تجاري","محل","محلات","صيدلية","مطعم"],office:["office","offices","admin","administrative","sky office","إداري","اداري","مكتب","مكاتب"],clinic:["clinic","clinics","medical","طبي","عيادة","عيادات"],residential:["apartment","apartments","duplex","penthouse","family house tarrace","family house roof","villa roof","terace villa","villa","townhouse","studio","سكني","شقة","دوبلكس","فيلا"]};
  return categories[category].includes(k);
 }
 export function floorMatches(floor:string,query:string){
@@ -44,6 +45,7 @@ export function paymentPeaks(s:Schedule){
 export type BudgetMatch={projectId:string;projectName:string;code:string;floor:string;area:string;type?:string;planId:string;planName:string;price:string;listPrice:string;down:string;maintenance:string;secondDown:string;months:number;interval:number;peakPayment:number;budgetPayment:number;equivalent:boolean;lastReadAt:number};
 export function searchProject(project:BudgetProject,units:BudgetUnit[],c:BudgetCriteria,date:Date,lastReadAt:number){
  const results:BudgetMatch[]=[];let invalid=0;
+ if(!matchesProject(project.id,c))return {results,invalid};
  const counts=new Map<string,number>();
  for(const u of units){const key=u.code.normalize("NFKC").trim().toUpperCase()+"|"+u.floor;counts.set(key,(counts.get(key)||0)+1);}
  for(const u of units){

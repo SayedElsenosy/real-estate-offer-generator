@@ -1,7 +1,7 @@
 import {z} from "zod";
 export const budgetFields=z.object({
  projectIds:z.array(z.string().max(80)).max(20),
- category:z.enum(["all","commercial","office","clinic","residential"]),
+ category:z.enum(["all","commercial","office","clinic","residential","apartment","duplex","villa"]),
  floor:z.string().max(80),
  maxDown:z.number().finite().min(0).max(1e12).nullable(),
  maxPayment:z.number().finite().min(0).max(1e12).nullable(),

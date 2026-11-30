@@ -5,9 +5,9 @@ type Intent={criteria:BudgetCriteria;clarification:string};
 /** Only recognize complete, unambiguous short requests. Never drop extra financial constraints. */
 export function simpleIntent(text:string):Intent|null{
  const q=normalizeQuery(text).replace(/^(عايز|عاوزه|عاوز|عايزه|محتاج|محتاجه|ابحث عن|دور علي|هاتلي|وريني|i want|show me|find me)\s+/,"");
- const m=/^(محل|محلات|محل تجاري|محلات تجاريه|shop|shops|retail|عياده|عيادات|clinic|clinics|مكتب|مكاتب|office|offices|شقه|شقق|apartment|apartments)(?:\s+(ارضي|الارضي|ground|ground floor|ground-floor|بدروم|basement))?$/.exec(q);
+ const m=/^(محل|محلات|محل تجاري|محلات تجاريه|shop|shops|retail|عياده|عيادات|clinic|clinics|مكتب|مكاتب|office|offices|شقه|شقق|apartment|apartments|دوبلكس|duplex|فيلا|فلل|villa|villas|سكني|residential|تجاري|commercial|اداري|طبي)(?:\s+(ارضي|الارضي|ground|ground floor|ground-floor|بدروم|basement))?$/.exec(q);
  if(!m)return null;
- const category:BudgetCriteria["category"]=/^(محل|shop|retail)/.test(m[1])?"commercial":/^(عياد|clinic)/.test(m[1])?"clinic":/^(مكتب|مكاتب|office)/.test(m[1])?"office":"residential";
+ const category:BudgetCriteria["category"]=/^(محل|shop|retail|تجاري|commercial)/.test(m[1])?"commercial":/^(عياد|clinic|طبي)/.test(m[1])?"clinic":/^(مكتب|مكاتب|office|اداري)/.test(m[1])?"office":/^(شقه|شقق|apartment)/.test(m[1])?"apartment":/^(دوبلكس|duplex)/.test(m[1])?"duplex":/^(فيلا|فلل|villa)/.test(m[1])?"villa":"residential";
  const floor=!m[2]?"":/بدروم|basement/.test(m[2])?"basement":"ground";
  return {criteria:{...blankCriteria,projectIds:[],category,floor,frequency:"any",sort:"payment"},clarification:""};
 }
@@ -41,7 +41,7 @@ export function followupIntent(text:string,previous:BudgetCriteria|null,projects
  if(/^(كل الادوار|اي دور|all floors)$/.test(q))return result({floor:""});
  if(/^(كل المشاريع|اي مشروع|all projects)$/.test(q))return result({projectIds:[]});
  if(/^(كل الانشطه|كل الانواع|اي نشاط|all activities)$/.test(q))return result({category:"all"});
- const project=/^(?:خليها في|خليه في|خلي في|في|بس في|داخل|only in|in)\s+(.+)$/.exec(q);
+ const project=/^(?:(?:خليها في|خليه في|خلي في|في|بس في|داخل|only in|in)\s+)?(.+)$/.exec(q);
  if(project){
  const aliases:Record<string,string[]>={"cairo-plaza":["كايرو بلازا","القاهره بلازا","قاهره بلازا"],kawn:["كاون","كون"],vida:["فيدا","ڤيدا"],aqmar:["اقمار"],nasa:["ناسا"]};
  const matches=projects.filter(p=>[normalizeQuery(p.name),normalizeQuery(p.id),...(aliases[p.id]||[])].includes(project[1]));
@@ -80,7 +80,7 @@ export function applyAssistantUpdate(raw:string,previous:BudgetCriteria|null,tex
  }
  // For a financial-only follow-up, do not let the model change project, category or floor.
  if(/قسط|مقدم|ميزانيه|سعر|payment|budget|price|down|^(طيب |طب )?لو [0-9٠-٩]/.test(q)){
- if(!/محل|تجاري|عياد|طبي|مكتب|اداري|شقه|سكني|فيلا|shop|retail|clinic|office|apartment/.test(q))delete updates.category;
+ if(!/محل|تجاري|عياد|طبي|مكتب|اداري|شقه|سكني|فيلا|دوبلكس|فلل|shop|retail|clinic|office|apartment|duplex|villa/.test(q))delete updates.category;
  if(!/ارضي|بدروم|دور|ground|floor|basement/.test(q))delete updates.floor;
  if(!/كايرو|القاهره|كاون|كون|فيدا|ڤيدا|اقمار|ناسا|cairo|kawn|vida|aqmar|nasa|مشروع/.test(q))delete updates.projectIds;
  }

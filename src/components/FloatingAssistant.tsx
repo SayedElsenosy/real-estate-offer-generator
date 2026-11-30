@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
-import {followupIntent,formatTerm} from "@/lib/assistant-intent";
+import {scopedProjects,categoryUse,needsQualification} from "@/lib/project-search-scope";
+import {followupIntent,formatTerm,normalizeQuery} from "@/lib/assistant-intent";
 import {aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
 import {runLiveBudgetSearch,type LiveBudgetResult} from "@/lib/live-budget-client";
 import type {BudgetMatch} from "@/lib/budget-search";
@@ -10,6 +11,7 @@ const hasFilter=(c:BudgetCriteria)=>!!(c.projectIds.length||c.category!=="all"||
 export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,admin=false}:{activeProject?:string;projectNames?:{id:string;name:string}[];onNavigate?:(href:string)=>void;admin?:boolean}){
  const {language}=useLanguage(),ar=language==="ar",t=(en:string,a:string)=>ar?a:en;
  const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[criteria,setCriteria]=useState<BudgetCriteria|null>(null),[expanded,setExpanded]=useState<number[]>([]);
+ const searched=useRef(false);
  const request=useRef<AbortController|null>(null),seq=useRef(0),end=useRef<HTMLDivElement>(null),input=useRef<HTMLTextAreaElement>(null),launcher=useRef<HTMLButtonElement>(null);
  const add=(m:Omit<Message,"id">)=>setMessages(old=>[...old,{...m,id:++seq.current}].slice(-40));
  const nf=new Intl.NumberFormat(ar?"ar-EG":"en-EG",{maximumFractionDigits:2});
@@ -17,13 +19,14 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  useEffect(()=>()=>request.current?.abort(),[]);
  useEffect(()=>{if(open)end.current?.scrollIntoView({block:"nearest"});},[messages,open,progress]);
  useEffect(()=>{if(!open)return;input.current?.focus({preventScroll:true});const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);launcher.current?.focus();}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[open]);
- function clear(){request.current?.abort();request.current=null;setMessages([]);setCriteria(null);setDraft("");setBusy(false);setProgress("");setExpanded([]);}
+ function clear(){searched.current=false;request.current?.abort();request.current=null;setMessages([]);setCriteria(null);setDraft("");setBusy(false);setProgress("");setExpanded([]);}
  function close(){setOpen(false);launcher.current?.focus();}
  function go(href:string){setOpen(false);if(onNavigate)onNavigate(href);else window.location.assign(href);}
  function describe(c:BudgetCriteria){
  const lines:string[]=[];
- lines.push(t("Projects: ","المشاريع: ")+(c.projectIds.length?c.projectIds.map(id=>projectNames.find(p=>p.id===id)?.name||id).join(", "):t("All","الكل")));
- if(c.category!=="all")lines.push(t("Activity: ","النشاط: ")+({commercial:t("Commercial","تجاري"),office:t("Office","إداري"),clinic:t("Medical","طبي"),residential:t("Residential","سكني"),all:t("All","الكل")}[c.category]));
+ const scope=scopedProjects(projectNames,c);
+ lines.push(t("Projects: ","المشاريع: ")+(scope.length?scope.map(p=>p.name).join(", "):t("No compatible project","لا يوجد مشروع مطابق لنوع الوحدة")));
+ if(c.category!=="all")lines.push(t("Activity: ","النشاط: ")+({commercial:t("Commercial","تجاري"),office:t("Office","إداري"),clinic:t("Medical","طبي"),residential:t("Residential","سكني"),apartment:t("Apartment","شقة"),duplex:t("Duplex","دوبلكس"),villa:t("Villa","فيلا"),all:t("All","الكل")}[c.category]));
  if(c.floor)lines.push(t("Floor: ","الدور: ")+(c.floor==="ground"?t("Ground","أرضي"):c.floor==="basement"?t("Basement","بدروم"):c.floor));
  if(c.maxDown!==null)lines.push(t("Maximum down: ","أقصى مقدم: ")+money(c.maxDown));
  if(c.maxPayment!==null)lines.push(t("Maximum payment: ","أقصى قسط: ")+money(c.maxPayment)+" "+(c.frequency==="quarterly"?t("quarterly","ربع سنوي"):t("monthly","شهري")));
@@ -42,12 +45,25 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  const history=messages.filter(m=>!m.error&&!m.result).slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1000)}));
  add({role:"user",content:text});
  try{
- const local=followupIntent(text,criteria,projectNames);
+ const skip=!!criteria&&/^(?:اعرض|وريني|هات|ابحث|دور)(?:لي|لى)?(?:\s+(?:كل|جميع))?(?:\s+(?:المتاح|الوحدات|النتايج|النتائج))?$|^(?:اي ميزانيه|بدون ميزانيه|مش مهم الميزانيه|مش فارق|مش محدد|اي حاجه|show all|any budget)$/.test(normalizeQuery(text));
+ const local=skip&&criteria?{criteria,clarification:""}:followupIntent(text,criteria,projectNames);
  const r=local?null:await fetch("/api/sales-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history,previousCriteria:criteria,activeProject,language}),signal:ac.signal});
  const b=local??await r!.json();if(r&&!r.ok)throw Error(b.error||"AI unavailable");
  const parsed=aiIntent.parse(b);if(ac.signal.aborted)return;
  if(parsed.clarification.trim()){if(hasFilter(parsed.criteria))setCriteria(parsed.criteria);add({role:"assistant",content:parsed.clarification});}
- else if(hasFilter(parsed.criteria)){setCriteria(parsed.criteria);add({role:"assistant",content:t("Searching with these requirements:","هدور بالشروط دي:")+"\n"+describe(parsed.criteria)});await runSearch(parsed.criteria,ac);}
+ else if(hasFilter(parsed.criteria)){
+ const c=parsed.criteria;setCriteria(c);
+ const scope=scopedProjects(projectNames,c);
+ if(!scope.length&&projectNames.length){
+ const family=categoryUse(c.category)==="residential"?t("residential","سكنية"):t("business","تجارية/إدارية/طبية");
+ add({role:"assistant",content:t("The selected project does not match the requested activity. Choose a "+family+" project.","المشروع المحدد مش مناسب لنوع الوحدة. اختار من المشاريع "+family+".")});
+ }else if(!skip&&!searched.current&&needsQualification(c)){
+ const names=scope.map(p=>p.name).join("، ");
+ add({role:"assistant",content:t("I can look in "+names+". What down payment, installment budget or approximate area suits your client? You can also see all available options.","هندور في "+names+". العميل معاه مقدم في حدود كام، أو القسط المناسب ليه كام؟ ولو عنده مساحة معينة قولّي. ممكن كمان تعرض كل المتاح من غير ميزانية."),criteria:c});
+ }else{
+ add({role:"assistant",content:t("Searching with these requirements:","هدور بالشروط دي:")+"\n"+describe(c)});await runSearch(c,ac);
+ }
+ }
  else add({role:"assistant",content:t("Tell me the project, activity, budget or preferred payment term.","قولي المشروع أو النشاط أو الميزانية أو مدة السداد اللي محتاجها.")});
  }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("I couldn't reach the AI right now. Retry or open manual search.","المساعد مش قادر يرد دلوقتي. جرب تاني أو افتح البحث اليدوي."),error:true});}
  finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
@@ -57,7 +73,8 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  try{
  const result=await runLiveBudgetSearch(c,ac.signal,p=>setProgress(t("Checking ","براجع ")+p));
  if(ac.signal.aborted)return;
- const message=result.searched===0?t("No projects could be checked. Please retry.","مقدرتش أراجع أي مشروع. جرب تاني."):result.rows.length?t("I found ","لقيت ")+result.rows.length+t(" matching unit / payment plan combinations."," نتيجة لوحدة ونظام سداد."):t("No verified matches with these filters. We can adjust the budget or term.","ملقتش نتائج مؤكدة بالشروط دي. ممكن نغير الميزانية أو المدة.");
+ if(result.searched>0)searched.current=true;
+ const message=result.searched===0?t("No projects could be checked. Please retry.","مقدرتش أراجع أي مشروع. جرب تاني."):result.rows.length?t("I found ","لقيت ")+new Set(result.rows.map(r=>JSON.stringify([r.projectId,r.code,r.floor]))).size+t(" matching units, with "," وحدة مناسبة، بإجمالي ")+result.rows.length+t(" payment plan options."," اختيار لنظام السداد."):t("No verified matches with these filters. We can adjust the budget or term.","ملقتش نتائج مؤكدة بالشروط دي. ممكن نغير الميزانية أو المدة.");
  add({role:"assistant",content:message,result});
  }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("Live search failed. Please retry.","البحث المباشر فشل. جرب تاني."),error:true});}
  }
@@ -78,7 +95,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  <div className="floating-ai-scroll" role="log" aria-live="polite">
  {!messages.length&&<><div className="floating-ai-bubble assistant">{t("Hi! I'm your sales assistant. Tell me what your customer needs and I'll help find available units and payment plans.","أهلاً! أنا مساعدك الذكي. قولي العميل محتاج إيه، وأنا أساعدك تلاقي الوحدات المتاحة وأنظمة السداد المناسبة.")}</div><div className="floating-ai-prompts">{[t("A clinic with 400,000 down and the longest term","عايز عيادة بمقدم 400 ألف وأطول مدة"),t("An apartment with 500,000 down","عايز شقة بمقدم 500 ألف"),t("A ground-floor shop","عايز محل أرضي")].map(v=><button type="button" key={v} onClick={()=>void send(v)} disabled={busy}>{v}</button>)}</div></>}
  {messages.map(m=><div key={m.id} className={"floating-ai-message "+m.role}><div className={"floating-ai-bubble "+m.role}>{m.content}</div>
- {m.criteria&&<div className="floating-ai-match"><div className="floating-ai-criteria">{describe(m.criteria)}</div><button className="btn" type="button" disabled={busy} onClick={()=>void search(m.criteria!)}>{t("Search live inventory","ابحث في الإتاحات")}</button></div>}
+ {m.criteria&&<div className="floating-ai-match"><div className="floating-ai-criteria">{describe(m.criteria)}</div><button className="btn" type="button" disabled={busy} onClick={()=>void search(m.criteria!)}>{t("Show all matching units","عرض كل المتاح بدون ميزانية")}</button></div>}
  {m.result&&<div className="floating-ai-results">{m.result.failed.length>0&&<p className="notice">{t("Could not check: ","تعذر فحص: ")}{m.result.failed.join(", ")}</p>}{m.result.invalid>0&&<small>{t("Invalid schedules or ambiguous units excluded.","تم استبعاد الخطط غير الصالحة أو الوحدات الملتبسة.")}</small>}
  {m.result.rows.slice(0,expanded.includes(m.id)?30:3).map(r=><article className="floating-ai-match" key={JSON.stringify([r.projectId,r.code,r.floor,r.planId])}><small>{r.projectName} · {r.type||"—"} · {r.floor}</small><b>{r.code} · {r.area} m²</b><small>{r.planName}</small><dl><dt>{t("Sale price","سعر البيع")}</dt><dd>{money(r.price)}</dd><dt>{t("Down payment","المقدم")}</dt><dd>{money(r.down)}</dd><dt>{t("Peak payment","أعلى قسط فعلي")}</dt><dd>{money(r.peakPayment)} / {r.interval===3?t("quarter","ربع سنة"):t("month","شهر")}</dd><dt>{t("Term","المدة")}</dt><dd>{formatTerm(r.months,ar)}</dd><dt>{t("Maintenance","الصيانة")}</dt><dd>{money(r.maintenance)}</dd>{Number(r.secondDown)>0&&<><dt>{t("Second down","مقدم ثاني")}</dt><dd>{money(r.secondDown)}</dd></>}{r.equivalent&&<><dt>{t("Equivalent savings","ادخار مكافئ")}</dt><dd>{money(r.budgetPayment)} / {m.result?.criteria.frequency==="quarterly"?t("quarter","ربع سنة"):t("month","شهر")}</dd></>}</dl><button className="btn" onClick={()=>offer(r)}>{t("Open unit & offer","فتح الوحدة والأوفر")}</button></article>)}
  {m.result.rows.length>3&&!expanded.includes(m.id)&&<button type="button" className="btn soft" onClick={()=>setExpanded(old=>[...old,m.id])}>{t("Show more matches","عرض نتائج أكتر")}</button>}
