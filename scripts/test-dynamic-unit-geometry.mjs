@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {dynamicUnitShapes,equalPolygonParts} from "../src/lib/dynamic-unit-geometry.ts";
+const p={code:"A/FR/SR/22",d:"M0,0L12,0L12,6L0,6Z"};
+const row=code=>({code,floor:"1"});
+let r=dynamicUnitShapes([p],[row(p.code+"A"),row(p.code+"B")]);
+assert.equal(r.length,2);assert.ok(r.every(x=>x.dynamicPartition));assert.equal(r[0].d,"M0,0L6,0L6,6L0,6Z");assert.equal(r[1].d,"M6,0L12,0L12,6L6,6Z");
+assert.equal(dynamicUnitShapes([p],[row(p.code+"A")]).length,1);
+assert.equal(dynamicUnitShapes([p],[row(p.code),row(p.code+"A"),row(p.code+"B")]).length,1);
+assert.equal(dynamicUnitShapes([p],[row(p.code+"A"),row(p.code+"A"),row(p.code+"B")]).length,1);
+assert.equal(dynamicUnitShapes([p],[row(p.code+"A"),row(p.code+"B"),row(p.code+"C")]).length,3);
+const merged=dynamicUnitShapes(r,[row(p.code)]);assert.equal(merged.length,1);assert.ok(merged[0].dynamicMerge);
+assert.equal(dynamicUnitShapes([p],[row(p.code)]).length,1);
+assert.equal(equalPolygonParts("M0,0C1,1 2,2 3,3Z",2),null);
+console.log("PASS universal dynamic unit geometry, conflicts, original boundaries, split and merge");

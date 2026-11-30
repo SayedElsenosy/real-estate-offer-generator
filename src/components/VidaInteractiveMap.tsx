@@ -15,7 +15,7 @@ const phaseBuildings:Record<1|2,number[]>={
   2:[19,20,21,22,23,24,25,26,27,28,29,30,31]
 };
 function codeParts(code:string){
- const m=/^(\d{1,2})([AB])?\s*[-_ ]\s*(T?\d{2,3})$/i.exec(code.trim());
+ const m=/^(\d{1,2})([AB])?\s*[-_ ]\s*(T?\d{2,3})(?:[-_ ]?[A-L])?$/i.exec(code.trim());
  return m?{building:Number(m[1]),wing:m[2]||"",position:m[3]}:null;
 }
 const natural=(a:string,b:string)=>a.localeCompare(b,undefined,{numeric:true});
@@ -159,6 +159,7 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
          {t("This unit's exact brochure drawing needs review: ",
            "الرسمة الخاصة بالوحدة محتاجة مراجعة: ")}{location.reason||"Not mapped"}
        </div>}
+     {!loading&&!error&&!location&&<div className="notice">{t("This inventory code has no verified individual polygon. The original brochure cannot be subdivided safely.","الكود موجود بالمخزون ولكن لا توجد حدود مستقلة مؤكدة لتقسيم صورة البروشور.")}</div>}
      <UnitSourceDetails projectId="vida" code={selected.code} floor={selected.floor}/>
    </section>}
  </section>;

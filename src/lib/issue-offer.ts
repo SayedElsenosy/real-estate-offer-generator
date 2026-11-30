@@ -10,6 +10,7 @@ import { getCairoOfferLocation } from "@/lib/cairo-offer-location";
 import { getNasaOfferLocation } from "@/lib/nasa-offer-location";
 import { getVidaPdfDrawing } from "@/lib/vida-brochure-download";
 import { getCairoPremiumArtwork } from "@/lib/cairo-premium-assets";
+import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
 import { unitKey } from "@/lib/unit-code";
 import type { FloorGeometry } from "@/lib/pdf";
 import { createPropertyOfferPdf } from "@/lib/workers-pdf";
@@ -62,19 +63,19 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
       (projectId !== CAIRO_PLAZA_PROJECT_ID || hasAuthoritativeCairoDwgSource(f)));
     const rawShapes = match?.shapes as { unitCode: string; d: string }[] | undefined;
     const geometry: FloorGeometry = match ? { viewBox: match.viewBox, backgroundData: match.backgroundData || null,
-      shapes: (rawShapes || []).map(shape => {
+      shapes: dynamicUnitShapes((rawShapes || []).map(shape=>({...shape,code:shape.unitCode})),units.filter(value=>value.floor===unit.floor)).map(shape => {
         const candidates = units.filter(value => value.floor === unit.floor &&
-          unitKey(value.code) === unitKey(shape.unitCode));
+          partitionKey(value.code) === partitionKey(shape.code));
         const current = candidates.length === 1 ? candidates[0] : undefined;
         const status: "AVAILABLE" | "UNAVAILABLE" | "SOLD_OUT" = !current
           ? "SOLD_OUT" : isAvailable(current.status) ? "AVAILABLE" : "UNAVAILABLE";
-        return { unitCode: current?.code || shape.unitCode, d: shape.d, status };
+        return { unitCode: current?.code || shape.code, d: shape.d, status };
       }) } : null;
     const issuedAt = date.toISOString().slice(0, 10);
     const location = projectId === CAIRO_PLAZA_PROJECT_ID
-      ? await getCairoOfferLocation(unit.code, unit.floor) : null;
+      ? await getCairoOfferLocation(unit.code, unit.floor, units) : null;
     const nasaLocation = projectId==="nasa"
-      ? await getNasaOfferLocation(user.id,unit.code,unit.floor) : null;
+      ? await getNasaOfferLocation(user.id,unit.code,unit.floor,units) : null;
     const vidaDrawing = projectId==="vida" ? await getVidaPdfDrawing(user.id,unit) : null;
     const cairoPremium=projectId===CAIRO_PLAZA_PROJECT_ID;
     const cairoArtwork=cairoPremium?await getCairoPremiumArtwork(user.id):null;

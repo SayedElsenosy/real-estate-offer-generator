@@ -22,6 +22,6 @@ assert.match(page,/isNasa&&result/);
 assert.match(api,/currentUser\(\)/);
 assert.match(pdf,/drawNasaPdfLocation/);
 assert.match(ar,/drawNasaPdfLocation/);
-assert.match(offer,/getNasaOfferLocation\(user\.id,unit\.code,unit\.floor\)/);
+assert.match(offer,/getNasaOfferLocation\(user\.id,unit\.code,unit\.floor,units\)/);
 assert.match(offer,/getRecentInventory\(user\.id,\s*project\.spreadsheetId,\s*project\.sheetRange,\s*project\.name,\s*true\)/);
 console.log("PASS: NASA 7 floors and 668 boundaries, protected sources, live inventory mapping and both PDF languages.");

@@ -1,4 +1,5 @@
-import { matchCairoGeometry } from "@/lib/cairo-geometry-match";
+import { dynamicUnitShapes } from "@/lib/dynamic-unit-geometry";
+import { cairoCodeKey,cairoFloorMatches,matchCairoGeometry } from "@/lib/cairo-geometry-match";
 
 export type PdfUnitLocation = {
   floorName:string;
@@ -34,7 +35,7 @@ async function readFloor(floor:number) {
 /** Same official overlay used by Cairo Plaza's interactive plans; source
  * engineering CAD vectors and all mapped unit polygons, never old PDF layers.
  */
-export async function getCairoOfferLocation(code:string,floor:string):Promise<PdfUnitLocation|null> {
+export async function getCairoOfferLocation(code:string,floor:string,inventory:{code:string;floor:string}[]=[{code,floor}]):Promise<PdfUnitLocation|null> {
   const key=parseFloor(code,floor);
   if(key===null)return null;
   const result=await readFloor(key);
@@ -42,15 +43,18 @@ export async function getCairoOfferLocation(code:string,floor:string):Promise<Pd
   const [unitsModule,cadModule]=result;
   const floorData=unitsModule.default as {name:string;units:{code:string;d?:string;status:string}[]};
   const cad=cadModule.default as {paths:{d:string;stroke:string}[]};
-  const {assignments}=matchCairoGeometry(floorData.units,[{code,floor}],String(key));
-  const selected=[...assignments.keys()];
+  const rows=inventory.filter(u=>cairoFloorMatches(u.code,u.floor,String(key)));
+  const shapes=dynamicUnitShapes(floorData.units,rows,cairoCodeKey);
+  const {assignments}=matchCairoGeometry(shapes,rows,String(key));
+  const selected=[...assignments.keys()].filter(s=>cairoCodeKey(assignments.get(s)!.code)===cairoCodeKey(code));
+  const chosen=new Set(selected);
   if(!selected.length)return null;
   return {
     floorName:floorData.name,selectedCode:code,
     cadPaths:cad.paths,
-    unitPaths:floorData.units.filter(u=>Boolean(u.d)).map(u=>({
-      code:assignments.has(u)?code:u.code,d:u.d!,review:u.status==="REVIEW"
+    unitPaths:shapes.filter(u=>Boolean(u.d)).map(u=>({
+      code:chosen.has(u)?code:u.code,d:u.d!,review:u.status==="REVIEW"||!!u.dynamicPartition
     })),
-    reviewed:selected.some(u=>u.status==="REVIEW")
+    reviewed:selected.some(u=>u.status==="REVIEW"||u.dynamicPartition)
   };
 }

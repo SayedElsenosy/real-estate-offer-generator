@@ -34,3 +34,5 @@ const a=ground.units.find(u=>u.code==="C/GR/SH/16A"),b=ground.units.find(u=>u.co
 assert.equal(a.printed,37);assert.equal(b.printed,38);assert.equal(a.status,"REVIEW");assert.equal(b.status,"REVIEW");
 assert.ok(!ground.units.some(u=>u.code==="C/GR/SH/16"));
 assert.ok(Math.abs(a.area+b.area-49.17)<0.1);
+
+execFileSync(process.execPath,["--experimental-strip-types","scripts/test-dynamic-unit-geometry.mjs"],{stdio:"inherit"});

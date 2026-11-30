@@ -2,6 +2,7 @@
 
 import { memo,useEffect,useMemo,useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
 import { unitKey } from "@/lib/unit-code";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import type { NasaFloorData } from "@/lib/nasa-floor-source";
@@ -52,22 +53,16 @@ export const NasaInteractiveMap=memo(function NasaInteractiveMap({
   },[floor]);
   const units=useMemo(()=>{
     if(!model)return [];
+    const num:Record<string,string>={"-1":"basement","0":"ground","1":"first","2":"second","3":"third","4":"fourth","5":"fifth"};
+    const rows=inventory.filter(unit=>{
+      const f=String(unit.floor||"").trim().toLowerCase();
+      return f===num[floor]||f===floor||(floor==="0"&&f.startsWith("ground"))||(floor==="-1"&&f.startsWith("basement"));
+    });
+    const shapes=dynamicUnitShapes(model.units,rows);
     const byCode=new Map<string,LiveUnit[]>();
-    for(const unit of inventory){
-      const key=unitKey(unit.code);
-      byCode.set(key,[...(byCode.get(key)||[]),unit]);
-    }
-    return model.units.map(shape=>{
-      // A composite, renamed or duplicate sheet code never gets assigned to
-      // a nearby drawing polygon by guesswork.
-      const candidates=(byCode.get(unitKey(shape.code))||[]).filter(unit=>{
-        const floorText=String(unit.floor||"").trim().toLowerCase();
-        const num:Record<string,string>={"-1":"basement","0":"ground","1":"first",
-          "2":"second","3":"third","4":"fourth","5":"fifth"};
-        return !floorText||floorText===num[floor]||floorText===floor||
-          (floor==="0"&&floorText.startsWith("ground"))||
-          (floor==="-1"&&floorText.startsWith("basement"));
-      });
+    for(const unit of rows){const k=partitionKey(unit.code);byCode.set(k,[...(byCode.get(k)||[]),unit]);}
+    return shapes.map(shape=>{
+      const candidates=byCode.get(partitionKey(shape.code))||[];
       const live=candidates.length===1?candidates[0]:null;
       return {shape,live,status:live?stateOf(live.status):"unlisted" as State};
     });
@@ -124,10 +119,10 @@ export const NasaInteractiveMap=memo(function NasaInteractiveMap({
               fillOpacity={active?0.75:visible?0.38:0.08}
               stroke={active?"#a56d16":shape.review?"#bb7326":"#243852"}
               strokeWidth={active?2.0:shape.review?1.0:0.70}
-              strokeLinejoin="round" style={{cursor:"pointer",outline:"none"}}
+              strokeLinejoin="round" strokeDasharray={shape.dynamicPartition?"3 2":undefined} style={{cursor:"pointer",outline:"none"}}
               onClick={()=>onSelect(shape.code)}
               onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(shape.code);}}}>
-              <title>{shape.code} — {t(colors[status].en,colors[status].ar)}{shape.review?" · "+t("Review","مراجعة"):""}</title>
+              <title>{shape.code}{shape.dynamicPartition?" · "+t("Approximate sales split","تقسيم بيعي تقريبي"):""} — {t(colors[status].en,colors[status].ar)}{shape.review?" · "+t("Review","مراجعة"):""}</title>
             </path>;
           })}
         </svg>
@@ -153,6 +148,7 @@ export const NasaInteractiveMap=memo(function NasaInteractiveMap({
             <p>{t("Area from live sheet","المساحة من الشيت")}: {chosen.live?.area?chosen.live.area+" m²":"—"}</p>
             <p>{t("Current price","السعر الحالي")}: <strong>{money(chosen.live?.price||"")}</strong></p>
             <UnitSourceDetails projectId="nasa" code={chosen.live?.code||""} floor={chosen.live?.floor}/>
+            {chosen.shape.dynamicPartition&&<p className="notice">{t("Automatic sales split, not an approved engineering boundary.","تقسيم بيعي تلقائي وليس حدًا هندسيًا معتمدًا.")}</p>}
             {chosen.shape.review&&<p className="muted">{t("Unit outline needs visual engineering review.","حدود الوحدة تحتاج مراجعة هندسية بصرية.")}</p>}
             {!chosen.live&&<p className="muted">{t("No matching code/floor in the connected NASA inventory; no price or availability has been inferred.","لا يوجد كود ودور مطابقان في مخزون ناسا؛ لم يتم تخمين أي سعر أو حالة.")}</p>}
           </div>:<p className="muted">{t("Choose a unit on the drawing to see its information.","اختر وحدة من المخطط لمشاهدة تفاصيلها.")}</p>}

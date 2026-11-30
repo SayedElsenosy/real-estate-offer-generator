@@ -2,7 +2,8 @@
 
 import { memo, useMemo, useState } from "react";
 import { unitKey } from "@/lib/unit-code";
-import { matchCairoGeometry } from "@/lib/cairo-geometry-match";
+import { dynamicUnitShapes } from "@/lib/dynamic-unit-geometry";
+import { cairoCodeKey,cairoFloorMatches,matchCairoGeometry } from "@/lib/cairo-geometry-match";
 import { useLanguage } from "@/components/LanguageProvider";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import basement from "@/data/cairo-svg-floor--1.json";
@@ -46,8 +47,10 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
   const model=data[floor]||data["0"];
   const floorName=t(model.name,({"Basement":"البدروم","Ground":"الأرضي","First":"الأول","Second":"الثاني","Third":"الثالث","Fourth":"الرابع","Fifth":"الخامس","Sixth":"السادس"} as Record<string,string>)[model.name]||model.name);
   const {units,unmatched}=useMemo(()=>{
-    const {assignments,unmatched}=matchCairoGeometry(model.units,inventory,floor);
-    const units=model.units.map(shape=>{
+    const rows=inventory.filter(u=>cairoFloorMatches(u.code,u.floor,floor));
+    const shapes=dynamicUnitShapes(model.units,rows,cairoCodeKey);
+    const {assignments,unmatched}=matchCairoGeometry(shapes,rows,floor);
+    const units=shapes.map(shape=>{
       const live=assignments.get(shape);
       const sale:SaleStatus=live?stateOf(live.status):"soldout";
       return {shape,live,sale};
@@ -98,10 +101,10 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
             fillOpacity={isSelected?0.78:visible?0.38:0.08}
             stroke={isSelected?"#aa6c17":shape.status==="REVIEW"?"#785b2b":"#12263e"}
             strokeWidth={isSelected?0.8:shape.status==="REVIEW"?0.33:0.20}
-            strokeLinejoin="round" style={{cursor:"pointer",outline:"none"}}
+            strokeLinejoin="round" strokeDasharray={shape.dynamicPartition?"0.8 0.5":undefined} style={{cursor:"pointer",outline:"none"}}
             onClick={()=>onSelect(shape.code)}
             onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(shape.code);}}}>
-              <title>{live?.code||shape.code} — {t(colors[sale].en,colors[sale].ar)}{shape.status==="REVIEW"?t(" (engineering review pending)"," (حدود قيد الاعتماد الهندسي)"):""}</title>
+              <title>{live?.code||shape.code}{shape.dynamicPartition?" · "+t("Approximate sales split","تقسيم بيعي تقريبي"):""} — {t(colors[sale].en,colors[sale].ar)}{shape.status==="REVIEW"?t(" (engineering review pending)"," (حدود قيد الاعتماد الهندسي)"):""}</title>
           </path>;
         })}
       </svg>
@@ -137,7 +140,7 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
           </div>
           <UnitSourceDetails projectId="cairo-plaza" code={chosen.live?.code||""} floor={chosen.live?.floor}/>
           <p style={{margin:"12px 0 0",fontSize:12,color:"#64748b"}}>
-            {chosen.shape.status==="UNRESOLVED"?t("This unit outline needs engineering review.","حدود هذه الوحدة تحتاج استكمال المراجعة الهندسية."):
+            {chosen.shape.dynamicPartition?t("Automatic sales split: approximate, not an approved engineering boundary.","تقسيم بيعي تلقائي تقريبي وليس حدًا هندسيًا معتمدًا."):chosen.shape.status==="UNRESOLVED"?t("This unit outline needs engineering review.","حدود هذه الوحدة تحتاج استكمال المراجعة الهندسية."):
              chosen.shape.status==="REVIEW"?t("Selectable outline; wall divisions or measured area still need engineering approval.","المضلع ظاهر للتفاعل؛ مساحته أو فاصل الجدران يحتاج اعتمادًا هندسيًا نهائيًا."):t("Outline extracted from engineering SVG.","حدود الوحدة مستخرجة من ملف SVG الهندسي.")}
           </p>
         </div>:<div style={{color:"#64748b"}}><h3>{t("Unit details","تفاصيل الوحدة")}</h3>{t("Click a unit to view its code, price, area and live status.","اضغط على أي وحدة في المخطط لعرض كودها وسعرها ومساحتها وحالتها الحالية.")}</div>}

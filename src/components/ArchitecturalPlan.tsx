@@ -8,6 +8,7 @@ import { CairoPlazaInteractiveMap } from "@/components/CairoPlazaInteractiveMap"
 import { NasaInteractiveMap } from "@/components/NasaInteractiveMap";
 import { VidaInteractiveMap } from "@/components/VidaInteractiveMap";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
+import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
 import { unitKey } from "@/lib/unit-code";
 
 type Project={id:string;name:string};
@@ -43,15 +44,14 @@ export default function ArchitecturalPlan({email,projects}:{email:string;project
     f.reviewStatus==="APPROVED"&&Array.isArray(f.shapes)&&f.shapes.length>0
   ),[result]);
   const otherFloor=approved.find(f=>String(f.floor||"")===floorNumber)||approved[0];
+  const floorRows=useMemo(()=> (result?.units||[]).filter(u=>String(u.floor).trim().toLowerCase()===String(otherFloor?.floor||"").trim().toLowerCase()),[result,otherFloor]);
   const units=useMemo(()=>{
-    const m=new Map<string,Unit[]>();
-    for(const unit of result?.units||[]){
-      const key=unitKey(unit.code);m.set(key,[...(m.get(key)||[]),unit]);
-    }
-    return m;
-  },[result]);
-  const currentShape=otherFloor?.shapes.find(s=>unitKey(s.unitCode)===unitKey(selected));
-  const currentStock=currentShape ? units.get(unitKey(currentShape.unitCode))?.[0]:undefined;
+    const m=new Map<string,Unit[]>();for(const unit of floorRows){const k=partitionKey(unit.code);m.set(k,[...(m.get(k)||[]),unit]);}return m;
+  },[floorRows]);
+  const displayedShapes=useMemo(()=>dynamicUnitShapes((otherFloor?.shapes||[]).map(s=>({...s,code:s.unitCode})),floorRows).map(s=>({...s,unitCode:s.code})),[otherFloor,floorRows]);
+  const currentShape=displayedShapes.find(s=>partitionKey(s.unitCode)===partitionKey(selected));
+  const currentMatches=currentShape?units.get(partitionKey(currentShape.unitCode))||[]:[];
+  const currentStock=currentMatches.length===1?currentMatches[0]:undefined;
   const box=otherFloor?.viewBox.split(/\s+/).map(Number)||[0,0,1000,700];
   return <div className="shell">
     <Sidebar active="plans" email={email} shared={email==="Private link access"}/>
@@ -111,22 +111,22 @@ export default function ArchitecturalPlan({email,projects}:{email:string;project
             style={{display:"block",width:zoom*100+"%",minWidth:650}}>
             {otherFloor.backgroundData&&<image href={otherFloor.backgroundData}
               x={box[0]} y={box[1]} width={box[2]} height={box[3]} preserveAspectRatio="none"/>}
-            {otherFloor.shapes.map(s=>{
-              const matches=units.get(unitKey(s.unitCode))||[];
+            {displayedShapes.map(s=>{
+              const matches=units.get(partitionKey(s.unitCode))||[];
               const unit=matches.length===1?matches[0]:null;
               const color=unit?stateOf(unit.status):"#e35d70";
               return <path key={s.unitCode} d={s.d} fill={color} fillOpacity={selected===s.unitCode?0.8:0.42}
                 stroke={selected===s.unitCode?"#c5923a":"#203852"} strokeWidth={2}
-                role="button" tabIndex={0} style={{cursor:"pointer"}}
+                strokeDasharray={s.dynamicPartition?"5 3":undefined} role="button" tabIndex={0} style={{cursor:"pointer"}}
                 onClick={()=>setSelected(s.unitCode)}
                 onKeyDown={e=>{if(e.key==="Enter"){setSelected(s.unitCode);}}}>
-                <title>{s.unitCode}</title>
+                <title>{s.unitCode}{s.dynamicPartition?" · "+t("Approximate sales split","تقسيم بيعي تقريبي"):""}</title>
               </path>;
             })}
           </svg>
         </div>
         {currentShape&&<div className="notice" style={{marginTop:10}}>
-          <b>{currentShape.unitCode}</b> · {currentStock?.status||t("Not in inventory","غير موجودة بالمخزون")}
+          <b>{currentShape.unitCode}</b>{currentShape.dynamicPartition?" · "+t("Approximate sales split, not engineering-approved","تقسيم بيعي تقريبي غير معتمد هندسيًا"):""} · {currentStock?.status||t("Not in inventory","غير موجودة بالمخزون")}
           {" · "}{t("Unit Type","نوع الوحدة")}: {currentStock?.type?.trim()||"—"}
           {" · "}{currentStock?.area||"—"} {t("sqm","م²")} · {currentStock?.price||"—"} EGP
         </div>}
