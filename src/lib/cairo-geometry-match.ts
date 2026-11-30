@@ -12,7 +12,7 @@ export function cairoCodeKey(code:string):string {
 // existing SVG geometry. Do not create arbitrary merged shapes.
 const parents = new Set([
   "A/GR/SR/25","A/GR/SR/26","A/GR/SR/27","A/GR/SR/28","A/GR/SH/05","A/GR/SH/17",
-  "C/GR/SH/11","I/GR/SH/01","I/GR/SH/03","I/GR/SH/08","I/GR/SH/09","I/GR/SH/18",
+  "C/GR/SH/11","C/GR/SH/16","I/GR/SH/01","I/GR/SH/03","I/GR/SH/08","I/GR/SH/09","I/GR/SH/18",
   "A/FR/SH/10","C/FR/SH/14","C/FR/SH/16","D/FR/SH/01","D/FR/SH/11","D/FR/SH/12",
   "D/FR/SH/22","E/FR/SH/01","E/FR/SH/13","E/FR/SH/14","E/FR/SH/26","F/FR/SH/01",
   "G/FR/SH/01","G/FR/SH/13","G/FR/SH/14","G/FR/SH/26","H/FR/SH/01","H/FR/SH/11",

@@ -92,7 +92,7 @@ export const CairoPlazaInteractiveMap = memo(function CairoPlazaInteractiveMap({
           const {shape,sale,live}=item;
           const isSelected=chosen?.shape.code===shape.code||Boolean(live&&chosen?.live===live);
           const visible=matchesSearch(item)&&(filter==="all"||sale===filter);
-          if(!shape.d)return null; // Validation ensures 772/772 source units have polygons.
+          if(!shape.d)return null; // Validation ensures all source units have polygons.
           return <path key={shape.code} d={shape.d} role="button" tabIndex={0}
             fill={isSelected?selectedStroke:colors[sale].fill}
             fillOpacity={isSelected?0.78:visible?0.38:0.08}

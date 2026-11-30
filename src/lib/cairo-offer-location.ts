@@ -1,4 +1,4 @@
-import { unitKey } from "@/lib/unit-code";
+import { matchCairoGeometry } from "@/lib/cairo-geometry-match";
 
 export type PdfUnitLocation = {
   floorName:string;
@@ -42,14 +42,15 @@ export async function getCairoOfferLocation(code:string,floor:string):Promise<Pd
   const [unitsModule,cadModule]=result;
   const floorData=unitsModule.default as {name:string;units:{code:string;d?:string;status:string}[]};
   const cad=cadModule.default as {paths:{d:string;stroke:string}[]};
-  const selected=floorData.units.find(unit=>unitKey(unit.code)===unitKey(code));
-  if(!selected?.d)return null;
+  const {assignments}=matchCairoGeometry(floorData.units,[{code,floor}],String(key));
+  const selected=[...assignments.keys()];
+  if(!selected.length)return null;
   return {
-    floorName:floorData.name,selectedCode:selected.code,
+    floorName:floorData.name,selectedCode:code,
     cadPaths:cad.paths,
     unitPaths:floorData.units.filter(u=>Boolean(u.d)).map(u=>({
-      code:u.code,d:u.d!,review:u.status==="REVIEW"
+      code:assignments.has(u)?code:u.code,d:u.d!,review:u.status==="REVIEW"
     })),
-    reviewed:selected.status==="REVIEW"
+    reviewed:selected.some(u=>u.status==="REVIEW")
   };
 }

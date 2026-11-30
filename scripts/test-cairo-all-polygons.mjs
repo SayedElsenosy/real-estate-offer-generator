@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const floorIds=["-1","0","1","2","3","4","5","6"];
-const expected={"-1":18,"0":282,"1":259,"2":67,"3":35,"4":37,"5":37,"6":37};
+const expected={"-1":18,"0":283,"1":259,"2":67,"3":35,"4":37,"5":37,"6":37};
 const qualified=/^M[-\d.,L\s]+Z$/;
 let sum=0,reviews=0,missing=0;
 for(const floor of floorIds){
@@ -20,7 +20,7 @@ for(const floor of floorIds){
  }
  console.log(`PASS floor ${floor}: ${data.units.length} polygons`);
 }
-assert.equal(sum,772);
+assert.equal(sum,773);
 const component=fs.readFileSync("src/components/CairoPlazaInteractiveMap.tsx","utf8");
 assert.ok(!component.includes("<circle r={isSelected"),"Legacy marker still present");
 assert.ok(!component.includes("return <g key={shape.code}"),"Legacy marker branch still present");
@@ -28,3 +28,9 @@ console.log(`PASS: ${sum} interactive polygons, zero marker fallbacks, ${reviews
 
 import {execFileSync} from "node:child_process";
 execFileSync(process.execPath,["--experimental-strip-types","scripts/test-cairo-geometry-match.mjs"],{stdio:"inherit"});
+
+const ground=JSON.parse(fs.readFileSync("src/data/cairo-svg-floor-0.json","utf8"));
+const a=ground.units.find(u=>u.code==="C/GR/SH/16A"),b=ground.units.find(u=>u.code==="C/GR/SH/16B");
+assert.equal(a.printed,37);assert.equal(b.printed,38);assert.equal(a.status,"REVIEW");assert.equal(b.status,"REVIEW");
+assert.ok(!ground.units.some(u=>u.code==="C/GR/SH/16"));
+assert.ok(Math.abs(a.area+b.area-49.17)<0.1);
