@@ -5,7 +5,7 @@ import cairoRegular from "@fontsource/cairo/files/cairo-arabic-400-normal.woff?i
 import cairoBold from "@fontsource/cairo/files/cairo-arabic-700-normal.woff?inline";
 import Decimal from "decimal.js";
 import { formatOfferMoney } from "@/lib/offer-money";
-import { cairoLocation,drawNasaPdfLocation, embeddedLogo, type Props } from "@/lib/workers-pdf";
+import { cairoLocation,drawNasaPdfLocation,drawKawnPdfLocation, embeddedLogo, type Props } from "@/lib/workers-pdf";
 import { drawOriginalVidaImage,drawOriginalVidaSiteWithMarker } from "@/lib/vida-pdf-image";
 import { addCairoPremiumPrelude, addCairoPremiumPageNumbers } from "@/lib/cairo-premium-pdf";
 import { addCairoPremiumDetailPages } from "@/lib/cairo-premium-pages";
@@ -96,7 +96,7 @@ function payRow(page:PDFPage,i:number,
   en(page,amount(payment.amount),LEFT+13,y-2,f.latinBold,10.5,ink);
 }
 export async function createArabicOfferPdf({
-  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,vidaDrawing,cairoPremium,cairoArtwork,schedules
+  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,schedules
 }:Props):Promise<Uint8Array>{
   const pdf=await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -157,6 +157,7 @@ export async function createArabicOfferPdf({
     color:pale,borderColor:border,borderWidth:0.8});
   if(location)cairoLocation(planPage,location);
   else if(nasaLocation) await drawNasaPdfLocation(pdf,planPage,nasaLocation);
+  else if(kawnLocation) await drawKawnPdfLocation(pdf,planPage,kawnLocation);
   else if(vidaDrawing?.status==="matched"&&vidaDrawing.planImage)
     await drawOriginalVidaImage(pdf,planPage,vidaDrawing.planImage,{x:LEFT+10,y:337,width:RIGHT-LEFT-20,height:306});
   else if(floor?.backgroundData?.startsWith("data:image/")){
@@ -174,7 +175,7 @@ export async function createArabicOfferPdf({
   }else ar(planPage,"مخطط الوحدة غير متوفر",RIGHT-20,485,f.arabic,13);
   ar(planPage,"الوحدة المحددة على المخطط",RIGHT,287,f.arabicBold,13);
   en(planPage,unit.code,LEFT,287,f.latinBold,11);
-  ar(planPage,nasaLocation
+  ar(planPage,kawnLocation ? (kawnLocation.outline ? "حدود بيعية تقريبية وليست قياسات هندسية" : "مخطط الدور مرجعي ولم يتم تأكيد موقع الوحدة") : nasaLocation
     ?"حدود وحدة ناسا تقريبية من صور PDF وتحتاج مراجعة هندسية"
     :location?.reviewed
     ?"حدود الوحدة المعروضة قيد الاعتماد الهندسي النهائي"

@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {KAWN_FLOORS,kawnFloorKey} from "../src/lib/kawn-plan-types.ts";
+assert.equal(Object.keys(KAWN_FLOORS).length,8);
+assert.deepEqual(Object.values(KAWN_FLOORS).map(f=>f.count),[21,0,12,68,14,0,0,0]);
+for(const [raw,expected] of [["00-Ground","0"],["GROUND","0"],["FIRST","1"],["02-2nd","2"],["04-4th","4"],["7","7"]])assert.equal(kawnFloorKey(raw),expected);
+assert.equal(kawnFloorKey("unknown"),null);
+const read=p=>fs.readFileSync("src/"+p,"utf8");
+assert.match(read("components/ArchitecturalPlan.tsx"),/<KawnInteractiveMap/);
+assert.match(read("components/KawnInteractiveMap.tsx"),/inventoryMapState/);
+assert.match(read("components/KawnInteractiveMap.tsx"),/dynamicUnitShapes/);
+assert.match(read("app/api/kawn-plan/route.ts"),/currentUser\(\)/);
+assert.match(read("lib/kawn-offer-location.ts"),/method==="source-label"/);
+assert.match(read("lib/workers-pdf.ts"),/drawKawnPdfLocation\(pdf,map,kawnLocation\)/);
+assert.match(read("lib/arabic-pdf.ts"),/drawKawnPdfLocation\(pdf,planPage,kawnLocation\)/);
+console.log("PASS Kawn 8 private original floor sources, floor aliases, live overlays, cautious PDF mapping");
