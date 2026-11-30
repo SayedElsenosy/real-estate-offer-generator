@@ -6,6 +6,7 @@ import { useLiveInventory } from "@/hooks/useLiveInventory";
 import { readWorkspaceRoute,workspaceHref,workspaceProject,type WorkspaceRoute } from "@/lib/workspace-navigation";
 import { Sidebar } from "@/components/Sidebar";
 import {PwaInstall} from "@/components/PwaInstall";
+import {marketingOnlyProjects} from "@/lib/marketing-catalog";
 import {ProjectHub} from "@/components/ProjectHub";
 import Studio from "@/components/Studio";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -25,7 +26,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   const [route,setRoute]=useState<WorkspaceRoute|null>(null);
   const lastProject=useRef("");
   useEffect(()=>{
-    const sync=()=>{const next=readWorkspaceRoute(window.location.pathname,window.location.search);if(next.projectId)lastProject.current=next.projectId;setRoute(next);};
+    const sync=()=>{const next=readWorkspaceRoute(window.location.pathname,window.location.search);if(next.projectId&&!marketingOnlyProjects.some(p=>p.id===next.projectId))lastProject.current=next.projectId;setRoute(next);};
     sync();window.addEventListener("popstate",sync);
     return()=>window.removeEventListener("popstate",sync);
   },[]);
@@ -33,7 +34,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     const url=new URL(href,window.location.origin);
     if(url.origin!==window.location.origin)return;
     const next=readWorkspaceRoute(url.pathname,url.search);
-    if(next.projectId)lastProject.current=next.projectId;
+    if(next.projectId&&!marketingOnlyProjects.some(p=>p.id===next.projectId))lastProject.current=next.projectId;
     if(url.pathname+url.search!==window.location.pathname+window.location.search){
       if(replace)window.history.replaceState(null,"",url.pathname+url.search);
       else window.history.pushState(null,"",url.pathname+url.search);
@@ -105,6 +106,8 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   }, [retryKey, landingOnly]);
 
   if (bootstrap && route) {
+    const library=route.view==="marketing"?marketingOnlyProjects.find(p=>p.id===route.projectId):undefined;
+    if(library)return <div onClickCapture={workspaceClick}><ProjectHub key={library.id} project={{...library,paymentPlans:[]}} email={bootstrap.email} marketing libraryOnly/></div>;
     const projectId=workspaceProject(route,bootstrap.projects.map(p=>p.id),lastProject.current);
     const chosen=bootstrap.projects.find(p=>p.id===projectId);
     if(chosen&&route.view!=="home")return <div onClickCapture={workspaceClick}><WorkspaceProject key={chosen.id} bootstrap={bootstrap} projectId={chosen.id} route={route} onProjectChange={id=>navigate(workspaceHref(route.view,id))}/></div>;
@@ -127,6 +130,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
             <div className="project-tile-body"><span className="eyebrow">{ar ? "المشروع" : "PROJECT"} / {String(i+1).padStart(2,"0")}</span><h2>{project.name}</h2><span className="project-open">{ar ? "عرض الوحدات والتفاصيل" : "Explore units & details"} <span aria-hidden="true">{ar ? "←" : "→"}</span></span></div>
           </a>)}
         </div>
+        <div className="dashboard-section"><h2>{ar?"مكتبات تسويقية إضافية":"Additional marketing libraries"}</h2></div><div className="project-grid">{marketingOnlyProjects.map(p=><a className="project-tile" key={p.id} href={workspaceHref("marketing",p.id)}><div className="project-tile-body"><span className="eyebrow">{ar?"مكتبة تسويقية فقط":"MARKETING ONLY"}</span><h2>{p.name}</h2><span className="project-open">{ar?"عرض المواد":"Explore materials"} ↗</span></div></a>)}</div>
         {!bootstrap.projects.length && <p className="panel">{ar ? "لا توجد مشاريع متاحة حاليًا." : "No projects available."}</p>}
       </main>
     </div></div>;

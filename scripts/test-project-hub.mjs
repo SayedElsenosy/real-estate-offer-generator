@@ -2,7 +2,16 @@ import assert from "node:assert/strict";import fs from "node:fs";import {project
 const s=projectSummary([{status:"Available",price:"6,112,000",area:"173",type:"Apartment"},{status:"Reservation",price:"900000",area:"25"},{status:"Blocked",price:"5",area:"1"},{status:"Available",price:"7,000,000",area:"200",type:"Apartment"}]);
 assert.equal(s.available,2);assert.equal(s.reserved,1);assert.equal(s.closed,1);assert.deepEqual(s.price,[6112000,7000000]);assert.deepEqual(s.area,[173,200]);assert.deepEqual(s.types,[["Apartment",2]]);
 for(const v of ["overview","marketing"]){const u=new URL(workspaceHref(v,"vida"),"https://example.com");assert.equal(readWorkspaceRoute(u.pathname,u.search).view,v);}
-assert.equal(projectAssets("nasa").length,0);assert.ok(projectAssets("vida").length>=4);assert.equal(new Set(marketingAssets.map(a=>a.key)).size,marketingAssets.length);
+assert.equal(projectAssets("nasa").length,30);assert.ok(projectAssets("vida").length>=4);assert.equal(new Set(marketingAssets.map(a=>a.key)).size,marketingAssets.length);
 const api=fs.readFileSync("src/app/api/marketing/route.ts","utf8");assert.match(api,/await currentUser\(\)/);assert.match(api,/a.projectId===q.get\("projectId"\)/);assert.match(api,/private,no-store/);
 const manifest=JSON.parse(fs.readFileSync("public/atelier.webmanifest","utf8"));assert.equal(manifest.display,"standalone");assert.ok(manifest.icons.some(i=>i.sizes==="192x192"));const sw=fs.readFileSync("public/atelier-sw.js","utf8");assert.match(sw,/u.pathname.startsWith\("\/api\/"\)/);assert.doesNotMatch(sw,/cache.put/);
 console.log("PASS project dashboard available-only ranges, original curated materials, authenticated downloads and non-sensitive PWA offline shell");
+
+const expected={nasa:30,"cairo-plaza":35,vida:46,aqmar:124,kawn:175,panorama:2,company:2};
+for(const [id,min] of Object.entries(expected))assert.ok(projectAssets(id).length>=min,id+" source files retained");
+assert.equal(new Set(marketingAssets.map(a=>a.projectId+":"+a.driveId)).size,marketingAssets.length);
+assert.ok(marketingAssets.every(a=>a.mime!=="application/vnd.google-apps.spreadsheet"));
+assert.ok(projectAssets("kawn").filter(a=>a.kind==="video").length>=40);
+assert.match(api,/image\/png/);assert.match(api,/filename\*=UTF-8/);
+const hub=fs.readFileSync("src/components/ProjectHub.tsx","utf8");assert.match(hub,/pageSize=12/);assert.match(hub,/libraryOnly/);
+console.log("PASS complete multi-project marketing catalog, separate project-only libraries, filters, previews and original media links",marketingAssets.length);
