@@ -34,3 +34,12 @@ assert.match(read("components/KawnInteractiveMap.tsx"),/reviewAreas\.map/);
 assert.match(read("lib/kawn-floor-source.ts"),/review\.length!==config\.reviewCount/);
 assert.doesNotMatch(read("lib/kawn-offer-location.ts"),/unassigned/);
 console.log("PASS Kawn outlined labels recovered; optional uncoded reference areas remain separate from commercial offers");
+
+const branded=read("lib/kawn-branded-pdf.ts");
+assert.match(branded,/await original\(pdf,artwork\.intro,11\);await original\(pdf,artwork\.clinic,2\)/);
+assert.match(branded,/await locationPage\(pdf,props,f,false\);await locationPage\(pdf,props,f,true\)/);
+assert.match(branded,/await original\(pdf,artwork\.end,2\)/);
+assert.match(branded,/const W=960,H=540/);
+assert.match(read("lib/kawn-offer-assets.ts"),/part\(token,"clinic"\)/);
+assert.match(read("components/Studio.tsx"),/defaultPlans\(projectId\)/);
+console.log("PASS Kawn original 15 marketing pages retained in order, two dynamic location pages and four default financial plans");

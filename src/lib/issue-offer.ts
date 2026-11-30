@@ -91,7 +91,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const common = {
       company: project.companyName, logoUrl: trustedLogo(project.logoUrl),
       project: project.name, unit: offerUnit, issuedAt, floor: geometry, location, nasaLocation, kawnLocation, vidaDrawing,
-      cairoPremium,cairoArtwork,kawnArtwork,schedules
+      kawnArtwork,cairoPremium,cairoArtwork,schedules
     };
     // The studio renders its PDF locally. Prices, availability and financial
     // schedules still come exclusively from the authenticated server checks.

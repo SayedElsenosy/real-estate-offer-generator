@@ -28,7 +28,8 @@ export default function Studio({ projects, email, initialProjectId }: { projects
   const {units,loading,refreshing,error,refresh,lastReadAt} = useLiveInventory(projectId);
   const [floorNumber, setFloorNumber] = useState("");
   const [selected, setSelected] = useState("");
-  const [chosenPlans, setChosenPlans] = useState<string[]>([]);
+  const defaultPlans=(id:string)=>id==="kawn"?(projects.find(p=>p.id===id)?.paymentPlans||[]).filter(p=>["kawn-125-80m","kawn-5-7y","kawn-10-9y","kawn-15-10y"].includes(p.id)).map(p=>p.id):[];
+  const [chosenPlans, setChosenPlans] = useState<string[]>(()=>defaultPlans(projectId));
   const [generating, setGenerating] = useState(false);
   const [offerError,setOfferError] = useState("");
   const [search, setSearch] = useState("");
@@ -144,7 +145,7 @@ export default function Studio({ projects, email, initialProjectId }: { projects
     <a className="workspace-back" href="/studio">{tr("Overview")} <span aria-hidden="true">↗</span></a>
     <header className="header-line"><div><div className="eyebrow">{tr("OFFER STUDIO / LIVE INVENTORY")}</div><h1>{tr("Build a property offer")}</h1><p className="muted">{tr("Pick a project, inspect a unit and include one or more financial scenarios.")}</p></div>
       <div style={{ minWidth: 230 }}><label className="fieldlabel">{tr("ACTIVE PROJECT")}
-        <select className="field" value={projectId} onChange={e => {setProjectId(e.target.value);setSelected("");setFloorNumber("");setChosenPlans([]);clearInventoryFilters();}}>
+        <select className="field" value={projectId} onChange={e => {setProjectId(e.target.value);setSelected("");setFloorNumber("");setChosenPlans(defaultPlans(e.target.value));clearInventoryFilters();}}>
           {projects.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></label></div>
     </header>

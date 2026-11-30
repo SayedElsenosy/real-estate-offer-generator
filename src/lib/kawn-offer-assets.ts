@@ -1,5 +1,5 @@
 import {getGoogleAccessToken} from "@/lib/sheets";
-export type KawnOfferArtwork={intro:string;clinic?:string;end:string};
+export type KawnOfferArtwork={intro:string;clinic:string;end:string};
 const ids={intro:"1IuViHYf0GTWD0NYqq7aKlJqiK9wd-G91",clinic:"10mSLpEA7sCdVY3KxSEfaq9aodNgqnb33",end:"1BdHAeUL4EDFXXv1BaiKQsZ3zG_tFTHCj"} as const;
 export function isKawnClinic(unit:{code:string;type?:string}){return /clinic|عياد/i.test(unit.type||"")||/(?:^|[- /])CL(?:[- /]|$)/i.test(unit.code);}
 async function part(token:string,key:keyof typeof ids){
@@ -11,6 +11,6 @@ async function part(token:string,key:keyof typeof ids){
 }
 export async function getKawnOfferArtwork(userId:string,unit:{code:string;type?:string}):Promise<KawnOfferArtwork>{
  const token=await getGoogleAccessToken(userId);
- const [intro,end,clinic]=await Promise.all([part(token,"intro"),part(token,"end"),isKawnClinic(unit)?part(token,"clinic"):Promise.resolve(undefined)]);
+ const [intro,end,clinic]=await Promise.all([part(token,"intro"),part(token,"end"),part(token,"clinic")]);
  return {intro,end,clinic};
 }
