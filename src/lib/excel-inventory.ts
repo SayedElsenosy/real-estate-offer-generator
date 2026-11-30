@@ -22,7 +22,8 @@ export async function getExcelInventory(
   accessToken: string,
   spreadsheetId: string,
   range: string,
-  projectName: string
+  projectName: string,
+  includeBrokerDetails = false
 ): Promise<InventoryUnit[]> {
   const requestedTab = range.includes("!") ? range.slice(0, range.lastIndexOf("!")) : range;
   const tab = requestedTab.replace(/^'|'$/g, "").replace(/''/g, "'").trim();
@@ -103,6 +104,10 @@ export async function getExcelInventory(
     price: columnNamed("totalprice")
   };
 
+  const details = includeBrokerDetails ? {
+    type: columnNamed("unittype"), rate: columnNamed("pricepersqm"),
+    outdoorArea: columnNamed("outarea"), outdoorRate: columnNamed("pricepersqmoutarea")
+  } : null;
   const items = new Map<string, InventoryUnit>();
   sheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
@@ -113,7 +118,9 @@ export async function getExcelInventory(
     if (!code || !status || !Number.isFinite(numericPrice) || numericPrice <= 0) return;
     if (items.has(code)) throw new Error("Duplicate Cairo Plaza Unit Code: " + code);
     items.set(code, {
-      code, price, area: valueAt(row, columns.area), floor: valueAt(row, columns.floor), status, project: projectName
+      code, price, area: valueAt(row, columns.area), floor: valueAt(row, columns.floor), status, project: projectName,
+      ...(details ? { brokerDetails: { type: valueAt(row, details.type), rate: valueAt(row, details.rate),
+        outdoorArea: valueAt(row, details.outdoorArea), outdoorRate: valueAt(row, details.outdoorRate) } } : {})
     });
   });
   return [...items.values()];
