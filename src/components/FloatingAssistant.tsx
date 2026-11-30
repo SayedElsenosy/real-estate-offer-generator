@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
+import {simpleIntent} from "@/lib/assistant-intent";
 import {aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
 import {runLiveBudgetSearch,type LiveBudgetResult} from "@/lib/live-budget-client";
 import type {BudgetMatch} from "@/lib/budget-search";
@@ -41,26 +42,33 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  const history=messages.filter(m=>!m.error&&!m.result).slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1000)}));
  add({role:"user",content:text});
  try{
- const r=await fetch("/api/sales-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history,previousCriteria:criteria,activeProject,language}),signal:ac.signal});
- const b=await r.json();if(!r.ok)throw Error(b.error||"AI unavailable");
+ const local=!criteria&&!messages.some(m=>m.role==="assistant"&&!m.error)?simpleIntent(text):null;
+ const r=local?null:await fetch("/api/sales-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history,previousCriteria:criteria,activeProject,language}),signal:ac.signal});
+ const b=local??await r!.json();if(r&&!r.ok)throw Error(b.error||"AI unavailable");
  const parsed=aiIntent.parse(b);if(ac.signal.aborted)return;
- if(parsed.clarification.trim()){if(hasFilter(parsed.criteria))setCriteria(parsed.criteria);add({role:"assistant",content:parsed.clarification});}
+ if(local){setCriteria(parsed.criteria);await runSearch(parsed.criteria,ac);}
+ else if(parsed.clarification.trim()){if(hasFilter(parsed.criteria))setCriteria(parsed.criteria);add({role:"assistant",content:parsed.clarification});}
  else if(hasFilter(parsed.criteria)){setCriteria(parsed.criteria);add({role:"assistant",content:t("I understood these requirements. Confirm to search live inventory:","فهمت طلبك بالشروط دي. أكد البحث عشان أجيبلك الوحدات المتاحة:"),criteria:parsed.criteria});}
  else add({role:"assistant",content:t("Tell me the project, activity, budget or preferred payment term.","قولي المشروع أو النشاط أو الميزانية أو مدة السداد اللي محتاجها.")});
  }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("I couldn't reach the AI right now. Retry or open manual search.","المساعد مش قادر يرد دلوقتي. جرب تاني أو افتح البحث اليدوي."),error:true});}
  finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
  }
- async function search(c:BudgetCriteria){
- if(busy||request.current)return;
- const ac=new AbortController();request.current=ac;setBusy(true);setCriteria(c);setProgress(t("Checking inventory…","براجع الإتاحات…"));
+ async function runSearch(c:BudgetCriteria,ac:AbortController){
+ setCriteria(c);setProgress(t("Checking inventory…","براجع الإتاحات…"));
  try{
  const result=await runLiveBudgetSearch(c,ac.signal,p=>setProgress(t("Checking ","براجع ")+p));
  if(ac.signal.aborted)return;
  const message=result.searched===0?t("No projects could be checked. Please retry.","مقدرتش أراجع أي مشروع. جرب تاني."):result.rows.length?t("I found ","لقيت ")+result.rows.length+t(" matching unit / payment plan combinations."," نتيجة لوحدة ونظام سداد."):t("No verified matches with these filters. We can adjust the budget or term.","ملقتش نتائج مؤكدة بالشروط دي. ممكن نغير الميزانية أو المدة.");
  add({role:"assistant",content:message,result});
  }catch{if(!ac.signal.aborted)add({role:"assistant",content:t("Live search failed. Please retry.","البحث المباشر فشل. جرب تاني."),error:true});}
+ }
+ async function search(c:BudgetCriteria){
+ if(busy||request.current)return;
+ const ac=new AbortController();request.current=ac;setBusy(true);
+ try{await runSearch(c,ac);}
  finally{if(request.current===ac){request.current=null;setBusy(false);setProgress("");}}
  }
+
  function offer(r:BudgetMatch){go("/studio?"+new URLSearchParams({projectId:r.projectId,unitCode:r.code,unitFloor:r.floor,planId:r.planId}));}
  return <div className={"floating-ai"+(admin?" floating-ai-admin":"")}>
  <button ref={launcher} className="floating-ai-launcher" type="button" aria-label={t("Open AI sales chat","فتح شات المساعد الذكي")} aria-expanded={open} aria-controls="atelier-ai-chat" onClick={()=>setOpen(v=>!v)} title={t("AI sales assistant","مساعد المبيعات الذكي")}>

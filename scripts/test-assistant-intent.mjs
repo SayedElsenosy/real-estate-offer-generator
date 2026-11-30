@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {simpleIntent,parseAssistantOutput} from "../src/lib/assistant-intent.ts";
+const intent=simpleIntent("عايز محل أرضي");
+assert.equal(intent.criteria.category,"commercial");assert.equal(intent.criteria.floor,"ground");assert.equal(intent.criteria.frequency,"any");
+assert.equal(simpleIntent("عاوز عيادة").criteria.category,"clinic");
+assert.equal(simpleIntent("عايز محل أرضي بمقدم 400 ألف"),null);
+assert.equal(simpleIntent("مش عايز محل أرضي"),null);
+assert.equal(simpleIntent("خليها في كاون"),null);
+assert.equal(simpleIntent("عايز محل أرضي في كاون"),null);
+const actual={criteria:{...intent.criteria,sort:"any"},clarification:"هل هناك ميزانية؟"};
+assert.equal(parseAssistantOutput(JSON.stringify(actual)).data.criteria.sort,"payment");
+assert.equal(parseAssistantOutput(JSON.stringify({...actual,criteria:{...actual.criteria,maxDown:"400000"}})).success,false);
+assert.equal(parseAssistantOutput(JSON.stringify({...actual,criteria:{...actual.criteria,maxPayment:50000,frequency:"any"}})).success,false);
+console.log("PASS reproduced 422 sort any, exact Arabic ground-floor shop fast path, strict financial constraints and follow-up safety");
