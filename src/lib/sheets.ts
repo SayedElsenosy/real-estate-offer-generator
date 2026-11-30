@@ -148,7 +148,7 @@ const layoutByProject: Record<string, Layout> = {
   },
   aqmar: {
     columns: { code: 5, price: 20, area: 15, floor: 4, status: 6 },
-    expected: { code: ["unit"], price: ["totalunitprice"], area: ["bua"],
+    expected: { code: ["unit", "unitcode"], price: ["totalunitprice", "totalsellingprice"], area: ["bua"],
       floor: ["floor"], status: ["status"] }
   },
   vida: {
