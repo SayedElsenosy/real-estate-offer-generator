@@ -8,13 +8,41 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - name: Record actual sales interface
         shell: bash
         run: |
           mkdir -p /tmp/atelier-footage
           cd /tmp/atelier-footage
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m venv /tmp/atelier-voice
+          /tmp/atelier-voice/bin/pip install -q edge-tts
+          cat > voice.py <<'PYVOICE'
+          import asyncio, json, pathlib, subprocess
+          from edge_tts import Communicate
+          voices = [["Offer Atelier | دليل فريق المبيعات","أهلا بيكم في أوفر أتيليه. تعالوا نشوف إزاي نستخدم السيستم في شغل السيلز اليومي."],["١ | كل المشاريع","من الصفحة الرئيسية هتلاقي كل المشاريع. اختار المشروع اللي العميل مهتم بيه، وهتلاقي كل أدواته في مكان واحد."],["٢ | نظرة عامة والمخزون المباشر","في نظرة عامة هتعرف عدد الوحدات المتاحة والمحجوزة، والأسعار والمساحات وأنظمة السداد من المخزون اللايف."],["٣ | المخطط التفاعلي","من المخطط التفاعلي اختار الدور، وشوف أماكن الوحدات وألوان الإتاحة. تقدر تضغط على الوحدة عشان تشوف تفاصيلها."],["٤ | الأوفرات","ادخل على الأوفرات. تقدر تدور بكود الوحدة أو الدور أو النوع، وتفلتر بالمساحة والسعر."],["٥ | الوحدة وأنظمة السداد","اختار وحدة متاحة، وبعد كده حدد نظام سداد أو أكتر عشان تعرض على العميل البدائل المناسبة ليه."],["٦ | مراجعة الأقساط والأوفر","هنا تراجع المقدم والأقساط والصيانة، وتختار لغة الأوفر عربي أو إنجليزي، وبعدها تنزل الملف."],["٧ | الأوفر الإلكتروني","بدل ما تبعت ملف بس، تقدر تعمل أوفر إلكتروني برابط خاص للوحدة وأنظمة السداد اللي اخترتها، وتشاركه مع العميل."],["معاينة الأوفر","راجع المعاينة قبل ما تبعت الرابط. السعر والإتاحة بيتراجعوا من المصدر، والرابط ليه مدة صلاحية."],["٨ | المفضلة والمقارنة","المفضلة بتساعدك تحتفظ بالوحدات المهمة وتراجعها في أي وقت، وتقارن بينها بالبيانات الحالية."],["٩ | المكتبة التسويقية","من المكتبة التسويقية هتلاقي الصور والبروشورات والفيديوهات الأصلية للمشروع، وتقدر تعرضها أو تنزلها أو تشاركها."],["١٠ | استوديو المحتوى","استوديو المحتوى بيجهز لك رسالة واتساب للعميل، أو بوست فيسبوك، أو رسالة للبروكرز، اعتمادا على البيانات الفعلية."],["راجع النص قبل المشاركة","راجع النص وعدل عليه براحتك. وتقدر كمان تعمل تصميم تسويقي باستخدام صورة أصلية من المشروع."],["١١ | البحث بالميزانية","لو العميل محدد مقدم أو قسط أو نوع وحدة، استخدم البحث بالميزانية. حدد الشروط واضغط بحث في المخزون المباشر."],["نتائج البحث الفعلية","من النتائج تقدر تشوف الوحدات وأنظمة السداد المطابقة، وتفتح الوحدة عشان تجهز الأوفر على طول."],["١٢ | رفيق • المساعد الذكي","وده رفيق، مساعدك الذكي. اكتب له العميل محتاج إيه، أو استخدم الميكروفون. وهو يساعدك تفهم الطلب وتوصل للاختيارات المناسبة."],["١٣ | المقارنة الاحترافية","لو العميل محتار بين كذا اختيار، ضيف لحد تلات وحدات أو أنظمة سداد للمقارنة الاحترافية، واعمل مقارنة مباشرة."],["١٤ | الإشعارات","من الإشعارات تابع تغييرات الأسعار والإتاحات، والوحدات اللي رجعت للمخزون، من غير ما تدور عليها كل مرة."],["Offer Atelier","كده كل أدوات المبيعات عندك في مكان واحد. افتكر دايما تراجع الإتاحة والسعر قبل إرسال الأوفر. بالتوفيق يا أبطال السيلز."]]
+          async def one(i, title, speech):
+              out=f"voice-{i:02}.mp3"
+              for attempt in range(2):
+                  try:
+                      await asyncio.wait_for(Communicate(speech, "ar-EG-ShakirNeural", rate="+5%").save(out),timeout=35)
+                      duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",out],text=True))
+                      return title, {"file":out,"duration":duration}
+                  except Exception as exc:
+                      print("Voice clip retry",i,type(exc).__name__)
+              return title,None
+          async def main():
+              results=[]
+              for start in range(0,len(voices),4):
+                  results+=await asyncio.gather(*(one(i,*voices[i]) for i in range(start,min(start+4,len(voices)))))
+              data={k:v for k,v in results if v}
+              pathlib.Path("voices.json").write_text(json.dumps(data,ensure_ascii=False))
+              print("EGYPTIAN_VOICE_CLIPS",len(data),"/",len(voices))
+          asyncio.run(main())
+          PYVOICE
+          /tmp/atelier-voice/bin/python voice.py || printf '{}' > voices.json
           npm install --no-audit --no-fund playwright
           npx playwright install chromium --with-deps
           cat > record.mjs <<'SCRIPT'
@@ -24,8 +52,9 @@ jobs:
           const context=await browser.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'/tmp/atelier-footage',size:{width:1280,height:720}},locale:'ar-EG',acceptDownloads:true});
           const page=await context.newPage();
           let done=[], missed=[];
+          const voices=JSON.parse(fs.readFileSync('voices.json','utf8')),timeline=[];const started=Date.now();let voiceEnd=0;
           const pause=ms=>page.waitForTimeout(ms);
-          const note=async(title,body='')=>{await page.evaluate(([title,body])=>{
+          const note=async(title,body='')=>{if(voiceEnd>Date.now())await pause(voiceEnd-Date.now());const voice=voices[title];timeline.push({title,at:(Date.now()-started)/1000,file:voice?.file||null});voiceEnd=Date.now()+(voice?.duration||0)*1000+400;await page.evaluate(([title,body])=>{
            let el=document.querySelector('#training-caption');if(!el){el=document.createElement('div');el.id='training-caption';el.style.cssText='position:fixed;bottom:14px;left:88px;right:80px;z-index:99999;pointer-events:none;padding:12px 20px;border-radius:12px;background:rgba(8,45,37,.94);border:1px solid #7fc6ad;color:white;text-align:right;direction:rtl;font-family:Arial,sans-serif;box-shadow:0 5px 20px #0003';document.body.append(el)}
            el.replaceChildren();const h=document.createElement('b');h.style.cssText='font-size:22px;color:#b6f0db';h.textContent=title;el.append(h);if(body){const p=document.createElement('div');p.style.cssText='font-size:16px;margin-top:4px';p.textContent=body;el.append(p)}
           },[title,body]);};
@@ -43,7 +72,7 @@ jobs:
           await scene('Projects',async()=>{await note('١ | كل المشاريع','اختار المشروع واضغط على تفاصيله أو الأوفرات أو المخطط أو المكتبة');await scroll(page.locator('.project-tile').first());await pause(3500);await click(page.locator('a[href*="projectId=cairo-plaza"][href*="view=overview"]'));await page.locator('.workspace-section-tabs').waitFor();await note('٢ | نظرة عامة والمخزون المباشر','الإتاحات والمساحات والأسعار وأنظمة السداد تتحدث من المصدر المباشر');await pause(3500);await page.mouse.wheel(0,460);await pause(2500);});
           await scene('Interactive floorplans',async()=>{await click(tab(/المخطط التفاعلي|Interactive plans/));await note('٣ | المخطط التفاعلي','اختار الدور وشوف الوحدات على المخطط وألوان الإتاحة');await pause(3500);let sel=visible('.workspace-project select');if(await sel.count()>1){let options=await sel.nth(1).locator('option').allTextContents();if(options.length>1)await sel.nth(1).selectOption({index:1});await pause(2500)}await page.mouse.wheel(0,450);await pause(4000)});
           await scene('Offer studio',async()=>{await click(tab(/الأوفرات|Offers/));await note('٤ | الأوفرات','ابحث بالكود أو الدور أو النوع أو المساحة أو السعر');await visible('.workspace-project button.unit:not([disabled])').first().waitFor({timeout:30000});await scroll(visible('.workspace-project button.unit:not([disabled])'));await click(visible('.workspace-project button.unit:not([disabled])'));await note('٥ | الوحدة وأنظمة السداد','حدد الوحدة المتاحة واختار نظام السداد المناسب');await pause(2000);const checks=visible('.workspace-project input[type=checkbox]:not([disabled])');if(await checks.count()){await scroll(checks);await checks.first().check();if(await checks.count()>1)await checks.nth(1).check();await pause(2000)}await note('٦ | مراجعة الأقساط والأوفر','راجع المقدم والأقساط والصيانة واختر لغة ملف PDF');await scroll(visible('.workspace-project button.btn.gold'));await pause(3500);});
-          await scene('Interactive offer',async()=>{await click(btn(/إنشاء أوفر تفاعلي|Create interactive offer/));await note('٧ | الأوفر الإلكتروني','أنشئ رابط خاص بالوحدة وأنظمة السداد المختارة وشاركه مع العميل');await pause(4500);const gen=btn(/إنشاء الرابط|Generate link/);if(await gen.count()){await click(gen);const preview=page.locator('a[href*="preview=1"]:visible');await preview.first().waitFor({timeout:15000});await note('معاينة الأوفر','راجع شكل الأوفر قبل إرساله؛ لا يتم إرسال أي رسالة أثناء الشرح');await pause(3500);await page.evaluate(()=>{for(const el of document.querySelectorAll('.customer-link-box input[readonly]'))el.style.filter='blur(6px)'});await pause(1500)}});
+          await scene('Interactive offer',async()=>{await click(btn(/إنشاء أوفر تفاعلي|Create interactive offer/));await note('٧ | الأوفر الإلكتروني','أنشئ رابط خاص بالوحدة وأنظمة السداد المختارة وشاركه مع العميل');await pause(4500);const gen=btn(/إنشاء الرابط|Generate link/);if(await gen.count()){await click(gen);const preview=page.locator('a[href*="preview=1"]:visible');await preview.first().waitFor({timeout:15000});await page.evaluate(()=>{for(const el of document.querySelectorAll('.customer-link-box input[readonly]'))el.style.filter='blur(12px)'});await note('معاينة الأوفر','راجع شكل الأوفر قبل إرساله؛ لا يتم إرسال أي رسالة أثناء الشرح');await pause(3500);await pause(1500)}});
           await scene('Favorites',async()=>{await click(page.locator('.workspace-toolbar-actions .atelier-favorites button.atelier-bell'));await note('٨ | المفضلة والمقارنة','احفظ الوحدات المهمة للرجوع إليها ومراجعة أسعارها وإتاحتها');await pause(3500);await click(page.locator('.atelier-favorite-window header button'));});
           await scene('Library',async()=>{await click(tab(/المكتبة التسويقية|Marketing library/));await note('٩ | المكتبة التسويقية','استعرض الصور والفيديوهات والبروشورات الأصلية؛ التنزيل والمشاركة من نفس القسم');await pause(5000);await page.mouse.wheel(0,430);await pause(3500)});
           await scene('Marketing studio',async()=>{await page.mouse.wheel(0,-1200);await click(page.getByRole('link',{name:/إنشاء محتوى تسويقي|Create marketing content/}));await note('١٠ | استوديو المحتوى','جهز رسالة واتساب أو بوست فيسبوك أو رسالة بروكرز من بيانات المشروع');await pause(3000);await click(btn(/تجهيز المحتوى التسويقي|Generate verified content/));await pause(4500);await scroll(visible('textarea'));await note('راجع النص قبل المشاركة','يمكن تعديل الرسالة أو إنشاء تصميم باستخدام صورة المشروع الأصلية');await pause(4000)});
@@ -52,11 +81,29 @@ jobs:
           await scene('Comparison',async()=>{await click(nav('home'));await click(page.getByRole('link',{name:/المقارنة الاحترافية|Professional comparison/}));await note('١٣ | المقارنة الاحترافية','ضيف لحد ٣ اختيارات من الأوفرات أو رفيق واعمل مقارنة مباشرة للعميل');await pause(4500)});
           await scene('Notifications',async()=>{await click(page.locator('.workspace-toolbar-actions .atelier-notifications button.atelier-bell'));await note('١٤ | الإشعارات','تابع تغييرات الأسعار والإتاحات والوحدات اللي رجعت للمخزون');await pause(4500);await page.locator('.atelier-notice-window header button').click().catch(()=>{});});
           await click(nav('home')).catch(()=>{});await note('Offer Atelier','كل أدوات المبيعات في مكان واحد • راجع الإتاحة قبل إصدار أي عرض');await pause(4500);
-          }finally{const video=page.video();await context.close();await browser.close();if(video){const p=await video.path();fs.copyFileSync(p,'/tmp/atelier-footage/recording.webm')}console.log('RESULT '+JSON.stringify({done,missed}));fs.writeFileSync('/tmp/atelier-footage/report.json',JSON.stringify({done,missed},null,2));}
+          }finally{if(voiceEnd>Date.now())await pause(voiceEnd-Date.now());fs.writeFileSync('timeline.json',JSON.stringify(timeline));const video=page.video();await context.close();await browser.close();if(video){const p=await video.path();fs.copyFileSync(p,'/tmp/atelier-footage/recording.webm')}console.log('RESULT '+JSON.stringify({done,missed}));fs.writeFileSync('/tmp/atelier-footage/report.json',JSON.stringify({done,missed},null,2));}
           
           SCRIPT
           node record.mjs
-          ffmpeg -hide_banner -loglevel error -y -i recording.webm -c:v libx264 -preset veryfast -crf 23 -movflags +faststart Offer_Atelier_Live_Sales.mp4
+          cat > mix.py <<'PYMIX'
+          import json, subprocess, pathlib
+          p=pathlib.Path("timeline.json")
+          events=json.loads(p.read_text())
+          audio=[(e["file"],max(0,round(e["at"]*1000))) for e in events if e.get("file")]
+          args=["ffmpeg","-hide_banner","-loglevel","error","-y","-i","recording.webm"]
+          for f,t in audio: args+=["-i",f]
+          if audio:
+              filters=";".join(f"[{i+1}:a]aresample=48000,adelay={t}:all=1[a{i}]" for i,(f,t) in enumerate(audio))
+              filters+=";"+"".join(f"[a{i}]" for i in range(len(audio)))+f"amix=inputs={len(audio)}:normalize=0,apad[a]"
+              args+=["-filter_complex",filters,"-map","0:v","-map","[a]","-c:a","aac","-b:a","128k","-shortest"]
+          args+=["-c:v","libx264","-preset","veryfast","-crf","23","-movflags","+faststart","Offer_Atelier_Live_Sales.mp4"]
+          subprocess.run(args,check=True)
+          print("NARRATED_SCENES",len(audio),"/",len(events))
+          report=json.loads(pathlib.Path("report.json").read_text())
+          report.update({"voice":"ar-EG-ShakirNeural","narratedScenes":len(audio),"captionScenes":len(events)})
+          pathlib.Path("report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          PYMIX
+          python mix.py
           ffprobe -v error -show_entries format=duration,size -of json Offer_Atelier_Live_Sales.mp4
           cat > public.pem <<'KEY'
           -----BEGIN PUBLIC KEY-----
@@ -69,14 +116,17 @@ jobs:
           CwIDAQAB
           -----END PUBLIC KEY-----
           KEY
-          PASSWORD=$(openssl rand -hex 16)
+          export PASSWORD=$(openssl rand -hex 16)
           echo "::add-mask::$PASSWORD"
           printf '%s' "$PASSWORD" | openssl pkeyutl -encrypt -pubin -inkey public.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0 > wrapped.txt
           echo "WRAPPED_PASSWORD=$(cat wrapped.txt)"
-          7z a -tzip -mem=AES256 -p"$PASSWORD" Sales_Live_Private.zip Offer_Atelier_Live_Sales.mp4 report.json >/dev/null
-          rm -f recording.webm Offer_Atelier_Live_Sales.mp4
+          tar -czf Sales_Live.tar.gz Offer_Atelier_Live_Sales.mp4 report.json
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASSWORD -in Sales_Live.tar.gz -out Sales_Live_Private.enc
+          rm -f recording.webm Offer_Atelier_Live_Sales.mp4 Sales_Live.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: Offer-Atelier-live-sales-private
-          path: /tmp/atelier-footage/Sales_Live_Private.zip
+          path: |
+            /tmp/atelier-footage/Sales_Live_Private.enc
+            /tmp/atelier-footage/wrapped.txt
           retention-days: 7
