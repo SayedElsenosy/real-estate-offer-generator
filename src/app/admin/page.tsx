@@ -16,12 +16,9 @@ export default async function AdminPage() {
     ? {...project, floorPlans: project.floorPlans.map(f => hasAuthoritativeCairoDwgSource(f) ? f
         : {...f, shapes: [], markers: [], backgroundData: null, reviewStatus: "DRAFT"})}
     : project);
-  return <>
-    <div style={{position:"fixed",bottom:16,right:16,zIndex:100}}>
+  return <AdminPanel email={session.user.email} projects={JSON.parse(JSON.stringify(safeProjects))} logout={
       <form action={async () => { "use server"; await signOut({ redirectTo: "/admin/login" }); }}>
-        <button type="submit" className="btn outline">Sign out</button>
+        <button type="submit" className="btn outline"><T text="Sign out" /></button>
       </form>
-    </div>
-    <AdminPanel email={session.user.email} projects={JSON.parse(JSON.stringify(safeProjects))} />
-  </>
+  }/>
 }
