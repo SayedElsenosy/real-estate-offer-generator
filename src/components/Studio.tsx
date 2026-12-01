@@ -8,6 +8,7 @@ import { unitKey } from "@/lib/unit-code";
 import { useLanguage } from "@/components/LanguageProvider";
 import { calculateSchedule, type PaymentTerms } from "@/lib/payment";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
+import {FollowUnitButton} from "@/components/FollowUnitButton";
 import {FavoriteButton} from "@/components/FavoritesPanel";
 import {ComparisonAddButton} from "@/components/ComparisonWorkspace";
 import {NegotiationCalculator} from "@/components/NegotiationCalculator";
@@ -234,7 +235,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
               <div className="detailrow"><span>{tr("Outdoor area")}</span><b>{unit.foodPricing.outdoorAreaSqm} m²</b></div>
               <div className="detailrow"><span>{tr("Outdoor price per sqm")}</span><b>{nicePrice(unit.foodPricing.outdoorRateEgp)}</b></div>
             </>}
-            <FavoriteButton unit={{projectId,code:unit.code,floor:unit.floor}}/>
+            <FavoriteButton unit={{projectId,code:unit.code,floor:unit.floor}}/><FollowUnitButton item={{project:projectId,unit:unit.code,floor:unit.floor}}/>
             <UnitSourceDetails projectId={projectId} code={unit.code} floor={unit.floor}/>
             {projectId==="vida"&&<VidaBrochurePreview code={unit.code} floor={unit.floor}/>}
             {projectId==="aqmar"&&(()=>{const ref=aqmarUnitReference(unit);return ref?<img alt="AQMAR original unit-type drawing" src={"/api/aqmar/artwork?key="+encodeURIComponent(ref.asset)} style={{width:"100%",borderRadius:10}}/>:<p className="muted">AQMAR — Original drawing pending verification / الرسمة الأصلية قيد المطابقة</p>;})()}
