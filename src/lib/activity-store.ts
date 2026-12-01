@@ -1,3 +1,4 @@
+import {engagementMetric,type EngagementKind} from "@/lib/offer-engagement";
 import {neon} from "@neondatabase/serverless";
 import {stockSnapshot,areaBand,budgetBand,type StockUnit} from "@/lib/activity-model";
 import type {BudgetCriteria} from "@/lib/budget-criteria";
@@ -21,6 +22,9 @@ async function record(rows:Metric[]){
 const m=(metric:string,project_id="",dimension="",value=""):Metric=>({metric,project_id,dimension,value});
 export async function recordOffer(projectId:string,unit:{type?:string;area:string;code:string;floor:string},plans:{id:string;name:string}[]){
  await record([m("offer",projectId),m("offer",projectId,"unit",unit.code.slice(0,100)+" · "+unit.floor.slice(0,50)),m("offer",projectId,"activity",(unit.type||"unknown").slice(0,80)),m("offer",projectId,"area",areaBand(Number(unit.area.replace(/[,\s]/g,"")))),...plans.map(p=>m("offer",projectId,"plan",p.name.slice(0,120)))]);
+}
+export async function recordCustomerEngagement(projectId:string,kind:EngagementKind,planName?:string){
+ const metric=engagementMetric(kind);await record([m(metric,projectId),...(planName?[m(metric,projectId,"plan",planName.slice(0,120))]:[])]);
 }
 export async function recordSearch(c:BudgetCriteria,projects:string[]){
  await record([m("search"),m("search","","activity",c.category),m("search","","down",budgetBand(c.maxDown)),m("search","","payment_"+c.frequency,budgetBand(c.maxPayment)),...projects.map(id=>m("search",id,"project",""))]);
