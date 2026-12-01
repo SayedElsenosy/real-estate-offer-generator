@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {filterNotices,normalizeFollows,followsNotice,priceDelta,noticeCategory} from "../src/lib/notification-filters.ts";
+const base={id:"1",project_id:"aqmar",kind:"price",unit_code:"1-01",floor:"Ground",old_value:"5000000",new_value:"4500000"};
+const up={...base,id:"2",new_value:"5500000"},plan={...base,id:"3",kind:"plan_changed",unit_code:"",floor:"",old_value:"Old",new_value:"New"},other={...base,id:"4",project_id:"vida",kind:"available"};
+const follows=normalizeFollows([{project:"aqmar",unit:"1-01",floor:"Ground"},{project:"aqmar",unit:"1-01",floor:"Ground"},null]);
+assert.equal(follows.length,1);assert.equal(priceDelta(base).amount,-500000);assert.equal(priceDelta(base).pct,-10);
+assert.equal(noticeCategory(up),"price_up");assert.equal(noticeCategory(plan),"plans");
+assert.equal(followsNotice(follows,base),true);assert.equal(followsNotice(follows,plan),false);
+assert.equal(followsNotice([{project:"aqmar",unit:"",floor:"Ground"}],{...base,floor:"First"}),false);
+assert.deepEqual(filterNotices([base,up,plan,other],["2"],follows,{project:"aqmar",category:"prices",onlyFollowed:true,onlyUnread:true}).map(n=>n.id),["1"]);
+assert.equal(priceDelta({...base,old_value:"0"}),null);assert.equal(priceDelta({...base,new_value:null}),null);
+assert.equal(noticeCategory({...plan,kind:"discount_changed"}),"plans");
+const ui=fs.readFileSync("src/components/InventoryNotifications.tsx","utf8");
+assert.match(ui,/if\(!r.ok\)failed.push/);assert.match(ui,/setFailedProjects/);
+assert.match(fs.readFileSync("src/components/Studio.tsx","utf8"),/<FollowUnitButton/);
+assert.match(fs.readFileSync("src/components/FloatingAssistant.tsx","utf8"),/<FollowUnitButton/);
+console.log("PASS smart notification filters, price differences, exact follows, unread state and failed scan reporting");
