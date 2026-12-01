@@ -1,4 +1,5 @@
 "use client";
+import {CustomerAlternatives} from "@/components/CustomerAlternatives";
 import {useEffect,useState,type CSSProperties} from "react";
 import type {BrandImage} from "@/lib/project-branding";
 import type {budgetSchedule} from "@/lib/budget-search";
@@ -31,6 +32,7 @@ export function CustomerOffer(){
  <section className="panel"><div className="between"><h2>{d.unit?.type||t("Property","الوحدة")} · {d.unit?.code||t("Unavailable","غير متاحة")}</h2><span className={"customer-status "+(d.available?"available":"unavailable")}>{d.available?t("Available","متاحة"):t("No longer available","لم تعد متاحة")}</span></div>
  {d.unit&&<div className="customer-metrics"><div><small>{t("Area","المساحة")}</small><b>{d.unit.area} m²</b></div><div><small>{t("Floor","الدور")}</small><b>{d.unit.floor}</b></div>{d.available&&d.unit.price&&<div><small>{t("Current list price","السعر الحالي")}</small><b>{money(d.unit.price)}</b></div>}</div>}
  <p className="muted">{t("Live information as of ","آخر تحقق من البيانات ")}{new Date(d.lastReadAt).toLocaleString(ar?"ar-EG":"en-EG")}. {t("Availability and prices may change; this is not a reservation.","السعر والإتاحة قابلان للتغيير، والعرض ليس حجزًا.")}</p></section>
+ {!d.available&&<CustomerAlternatives token={token} checkedAt={d.lastReadAt} language={lang} project={d.project} contact={d.contact}/>}
  <div className="customer-tabs">{[["plans",t("Payment plans","أنظمة السداد")],["drawing",t("Floor plan","المخطط")],["materials",t("Materials","الماتريال")]].map(([id,label])=><button key={id} className={"btn "+(tab===id?"":"soft")} onClick={()=>setTab(id)}>{label}</button>)}</div>
  {tab==="plans"&&<section className="panel"><h2>{t("Choose your payment plan","اختار نظام السداد المناسب")}</h2>{!d.available||!d.options.length?<p>{t("No current eligible plan is available. Contact sales.","لا يوجد نظام سداد متاح حاليًا. تواصل مع المبيعات.")}</p>:<>
  <div className="customer-plan-options">{d.options.map(p=><button key={p.id} className={"customer-plan "+(p.id===plan?"active":"")} onClick={()=>setPlan(p.id)}><b>{p.name}</b><small>{term(p.schedule.durationMonths)}</small></button>)}</div>
