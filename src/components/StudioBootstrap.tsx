@@ -11,6 +11,7 @@ import {marketingOnlyProjects} from "@/lib/marketing-catalog";
 import {FavoritesPanel} from "@/components/FavoritesPanel";
 import {InventoryNotifications} from "@/components/InventoryNotifications";
 import {FloatingAssistant} from "@/components/FloatingAssistant";
+import {ComparisonWorkspace} from "@/components/ComparisonWorkspace";
 import {BudgetSearch} from "@/components/BudgetSearch";
 import {ProjectHub} from "@/components/ProjectHub";
 import Studio from "@/components/Studio";
@@ -112,6 +113,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
 
   function renderWorkspace(){
   if (bootstrap && route) {
+    if(route.view==="compare")return <div onClickCapture={workspaceClick}><ComparisonWorkspace email={bootstrap.email} projects={bootstrap.projects}/></div>;
     if(route.view==="search")return <div onClickCapture={workspaceClick}><BudgetSearch key={route.projectId} projects={bootstrap.projects} email={bootstrap.email} activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:""}/></div>;
     const library=route.view==="marketing"?marketingOnlyProjects.find(p=>p.id===route.projectId):undefined;
     if(library)return <div onClickCapture={workspaceClick}><ProjectHub key={library.id} project={{...library,paymentPlans:[]}} email={bootstrap.email} marketing libraryOnly/></div>;
@@ -130,7 +132,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
           <p>{ar ? "اختر مشروعًا لاستكشاف الوحدات والأسعار وإنشاء عرض مخصص." : "Explore live units, prices and payment plans. Create a tailored property offer."}</p></div>
           <div className="hero-count"><strong>{String(bootstrap.projects.length).padStart(2,"0")}</strong><span>{ar ? "مشاريع" : "Projects"}</span></div>
         </section>
-        <PwaInstall/><a className="btn" style={{marginTop:14}} href="/studio?view=search">{ar?"البحث بالميزانية والمساعد الذكي":"Budget search & AI assistant"}</a><div className="dashboard-section"><h2>{ar ? "اختر المشروع" : "Explore projects"}</h2><span>{ar ? "اختر للبدء" : "Choose to get started"}</span></div>
+        <PwaInstall/><a className="btn soft" style={{marginTop:14,marginInlineEnd:8}} href="/studio?view=compare">{ar?"المقارنة الاحترافية":"Professional comparison"}</a><a className="btn" style={{marginTop:14}} href="/studio?view=search">{ar?"البحث بالميزانية والمساعد الذكي":"Budget search & AI assistant"}</a><div className="dashboard-section"><h2>{ar ? "اختر المشروع" : "Explore projects"}</h2><span>{ar ? "اختر للبدء" : "Choose to get started"}</span></div>
         <HomeProjectCards projects={bootstrap.projects} ar={ar}/>
         <div className="dashboard-section"><h2>{ar?"مكتبات تسويقية إضافية":"Additional marketing libraries"}</h2></div>
         <HomeProjectCards projects={[...marketingOnlyProjects]} ar={ar} libraryOnly/>
