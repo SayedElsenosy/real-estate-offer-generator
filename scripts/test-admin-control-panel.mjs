@@ -6,7 +6,11 @@ for(const s of ["overview","projects","payment","floorplans","marketing","notifi
 for(const s of ["projects","payment","floorplans","marketing","analytics","access"])assert.ok(panel.includes('section!=="'+s+'"'));
 assert.match(panel,/<AdminFrame/);assert.match(panel,/<AdminOverview/);
 assert.match(panel,/<UsageAnalytics expanded\/>/);assert.match(panel,/<MarketingAdmin projects=\{items\} expanded\/>/);
-assert.match(panel,/embedded=\{section==="notifications"\}/);
+assert.match(panel,/hidden=\{section!=="notifications"\}><InventoryNotifications projects=\{items\} embedded onUnreadChange=\{setNotificationUnread\}/);
+assert.match(frame,/className="admin-header-bell"/);
+assert.match(frame,/onClick=\{\(\)=>go\("notifications"\)\}/);
+assert.match(css,/\.admin-cpanel \.admin-header-bell\{grid-column:3;grid-row:1\}/);
+assert.match(css,/\.admin-cpanel \.admin-mobile-toggle\{grid-column:1;grid-row:1\}/);
 assert.match(panel,/fetch\("\/api\/projects", \{ method: "PATCH"/);
 assert.match(panel,/fetch\("\/api\/plans", \{method:"POST"/);
 assert.match(panel,/method: "DELETE"/);assert.match(panel,/<FloorPlanEditor key=\{id\}/);assert.match(panel,/<ShareLinkButton \/>/);
