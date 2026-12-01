@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { CairoPlazaInteractiveMap } from "@/components/CairoPlazaInteractiveMap";
 import { KawnInteractiveMap } from "@/components/KawnInteractiveMap";
 import { NasaInteractiveMap } from "@/components/NasaInteractiveMap";
+import { AqmarInteractiveMap } from "@/components/AqmarInteractiveMap";
 import { VidaInteractiveMap } from "@/components/VidaInteractiveMap";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
@@ -40,6 +41,7 @@ export default function ArchitecturalPlan({email,projects,projectId,onProjectCha
   const isCairo=projectId==="cairo-plaza";
   const isNasa=projectId==="nasa";
   const isVida=projectId==="vida";
+  const isAqmar=projectId==="aqmar";
   const isKawn=projectId==="kawn";
   const approved=useMemo(()=> (result?.floorPlans||[]).filter(f=>
     f.reviewStatus==="APPROVED"&&Array.isArray(f.shapes)&&f.shapes.length>0
@@ -74,7 +76,7 @@ export default function ArchitecturalPlan({email,projects,projectId,onProjectCha
               {projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          {!isVida&&<label className="fieldlabel" style={{minWidth:230,flex:1}}>{t("Floor","الدور")}
+          {!isVida&&!isAqmar&&<label className="fieldlabel" style={{minWidth:230,flex:1}}>{t("Floor","الدور")}
             <select className="field" value={floorNumber}
               onChange={e=>{setFloorNumber(e.target.value);setSelected("");setZoom(1);}}>
               {isCairo||isNasa||isKawn?floorOptions.filter(([value])=>isKawn?value!=="-1":isNasa?value!=="6"&&value!=="7":value!=="7").map(([value,en,ar])=><option value={value} key={value}>{t(en,ar)}</option>):
@@ -97,9 +99,10 @@ export default function ArchitecturalPlan({email,projects,projectId,onProjectCha
         <NasaInteractiveMap floor={floorNumber} inventory={result.units||[]}
           selected={selected} onSelect={setSelected}/>}
       {isVida&&result&&!error&&<VidaInteractiveMap units={result.units||[]}/>}
+      {isAqmar&&result&&!error&&<AqmarInteractiveMap units={result.units||[]}/>}
       {isKawn&&result&&!error&&<KawnInteractiveMap floor={floorNumber} inventory={result.units||[]} selected={selected} onSelect={setSelected}/>}
-      {(isCairo||isNasa||isVida||isKawn)&&!result&&!error&&<section className="panel">{t("Loading inventory and floor plans…","جاري تحميل المخزون والمخططات…")}</section>}
-      {!isCairo&&!isNasa&&!isVida&&!isKawn&&otherFloor&&result&&!error&&<section className="panel">
+      {(isCairo||isNasa||isVida||isKawn||isAqmar)&&!result&&!error&&<section className="panel">{t("Loading inventory and floor plans…","جاري تحميل المخزون والمخططات…")}</section>}
+      {!isCairo&&!isNasa&&!isVida&&!isKawn&&!isAqmar&&otherFloor&&result&&!error&&<section className="panel">
         <div className="between" style={{flexWrap:"wrap",gap:10}}>
           <h2>{t("Floor plan","مخطط")} {otherFloor.name}</h2>
           <div className="actionline">
@@ -134,7 +137,7 @@ export default function ArchitecturalPlan({email,projects,projectId,onProjectCha
         </div>}
         {currentStock && <UnitSourceDetails projectId={projectId} code={currentStock.code} floor={currentStock.floor}/>}
       </section>}
-      {!isCairo&&!isNasa&&!isVida&&!isKawn&&!loading&&!error&&!otherFloor&&<section className="panel">
+      {!isCairo&&!isNasa&&!isVida&&!isKawn&&!isAqmar&&!loading&&!error&&!otherFloor&&<section className="panel">
         <h2>{t("No approved unit outlines for this project yet","لا توجد حدود وحدات معتمدة لهذا المشروع حتى الآن")}</h2>
         <p>{t("An administrator can upload its engineering floorplan in settings.","يمكن إضافة المخطط الأصلي من إعدادات النظام.")}</p>
       </section>}
