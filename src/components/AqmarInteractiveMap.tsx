@@ -3,6 +3,7 @@ import {useMemo,useState} from "react";
 import Link from "next/link";
 import {useLanguage} from "@/components/LanguageProvider";
 import {UnitSourceDetails} from "@/components/UnitSourceDetails";
+import {aqmarUnitReference} from "@/lib/aqmar-unit-reference";
 import {inventoryMapState} from "@/lib/inventory-map-state";
 import {AQMAR_SITE_WIDTH,AQMAR_SITE_HEIGHT,aqmarSiteBuildings,aqmarBuildingType,aqmarFloorReference,parseAqmarCode,type AqmarBuildingId} from "@/lib/aqmar-site-map";
 type Unit={code:string;floor:string;status:string;area:string;price:string;type?:string};
@@ -29,6 +30,7 @@ export function AqmarInteractiveMap({units}:{units:Unit[]}){
  const matched=shown.filter(x=>key(x.unit)===selectedKey);
  const selected=matched.length===1?matched[0]:null;
  const selectedType=aqmarBuildingType(building);
+ const unitRef=selected?aqmarUnitReference(selected.unit):null;
  const ref=selected&&selected.parts?aqmarFloorReference(building,selected.parts.floor):null;
  const selectBuilding=(id:AqmarBuildingId)=>{setBuilding(id);setWing("");setFloor("");setSelectedKey("");};
  const money=(s:string)=>Number.isFinite(Number(s))?Number(s).toLocaleString(language==="ar"?"ar-EG":"en-EG",{maximumFractionDigits:2})+" EGP":s;
@@ -64,6 +66,7 @@ export function AqmarInteractiveMap({units}:{units:Unit[]}){
  {selected&&<section className="panel">
  <h2>{selected.unit.code} · {selected.unit.floor}</h2>
  <p>{selected.unit.type} · {selected.unit.area} m² · {money(selected.unit.price)} · {selected.unit.status}</p>
+ {unitRef&&<><h3>{t("Original unit-type drawing","رسمة نموذج الوحدة الأصلية")}</h3><OriginalArtwork key={unitRef.asset} asset={unitRef.asset} alt={t("Original brochure unit plan","مخطط نموذج الوحدة من البروشور")}/><p className="muted">{t("Identical or mirrored units may share this original plan.","قد تشترك وحدات متطابقة أو معكوسة في نفس الرسمة الأصلية.")}</p></>}
  {ref?<><h3>{t("Original floor reference","مرجع الدور الأصلي")}</h3><OriginalArtwork key={ref} asset={"floor-"+ref} alt={t("Original brochure floor layout","توزيع الدور من البروشور الأصلي")}/><p className="muted">{t("This shows the architectural floor type, not a verified outline of the selected unit.","هذه رسمة النوع المعماري للدور، وليست تحديدًا معتمدًا لحدود الوحدة المختارة.")}</p></>:<div className="notice">{t("No verified original floor reference for this code yet.","لم تتم مطابقة رسمة أصلية مؤكدة لهذا الكود بعد.")}</div>}
  {available(selected.unit)&&<Link className="btn gold" href={"/studio?"+new URLSearchParams({projectId:"aqmar",unitCode:selected.unit.code,unitFloor:selected.unit.floor})}>{t("Create offer","إصدار أوفر")}</Link>}
  <UnitSourceDetails projectId="aqmar" code={selected.unit.code} floor={selected.unit.floor}/>
