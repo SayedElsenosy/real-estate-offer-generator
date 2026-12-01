@@ -356,7 +356,7 @@ export function aqmarFloorReference(building:AqmarBuildingId,floor:number):numbe
   case 1:return floor===0?30:33;
   case 2:return floor===0?38:41;
   case 3:return floor===0?46:floor===5?52:49;
-  case 4:return floor===0?58:floor===1?61:null;
+  case 4:return floor===0?58:floor===1?61:floor===2?62:null;
   case 5:return ({0:67,1:72,2:74,4:80} as Record<number,number>)[floor]??null;
   case 6:return floor===0?86:89;
   case 7:return floor===0?93:96;
