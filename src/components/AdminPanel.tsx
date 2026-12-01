@@ -149,12 +149,12 @@ export default function AdminPanel({ email, projects, logout }: { email: string;
   }
   return <AdminFrame email={email} section={section} onSection={go} busy={busy} logout={logout}>
     <FloatingAssistant activeProject={id} projectNames={items} admin/>
-    <InventoryNotifications projects={items}/>
+    <InventoryNotifications projects={items} embedded={section==="notifications"}/>
     {visited.includes("overview")&&<div hidden={section!=="overview"}><AdminOverview projects={items} onSection={go} onProject={openProject}/></div>}
     {visited.includes("analytics")&&<div hidden={section!=="analytics"}><UsageAnalytics expanded/></div>}
     {visited.includes("marketing")&&<div hidden={section!=="marketing"}><MarketingAdmin projects={items} expanded/></div>}
     <div hidden={section!=="access"}>
-    <details open className="panel" style={{marginBottom:20}}>
+    <details className="panel" open style={{marginBottom:20}}>
       <summary style={{cursor:"pointer",fontWeight:700}}>{tr("Private access link for other devices")}</summary>
       <p className="muted" style={{marginTop:12}}>{tr("Share the private link to open the studio and floor plans on another device without Google sign-in. The link does not grant administrator rights.")}</p>
       <ShareLinkButton />
