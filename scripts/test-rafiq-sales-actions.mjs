@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {salesMatchKey,salesOfferHref,salesWhatsAppText} from "../src/lib/rafiq-sales-actions.ts";
+const r={projectId:"aqmar",projectName:"Aqmar",code:"3A-01",floor:"Ground",area:"88.5",type:"Apartment",planId:"aqmar-15-5-65y-20261201",planName:"15% + 5% after 3 months",price:"4000000",listPrice:"5000000",down:"600000",secondDown:"200000",maintenance:"400000",months:78,interval:3,peakPayment:200000,budgetPayment:200000,equivalent:false,lastReadAt:1};
+const href=new URL(salesOfferHref(r),"https://example.com");
+assert.equal(href.pathname,"/studio");
+assert.equal(href.searchParams.get("planId"),r.planId);
+assert.equal(href.searchParams.get("unitCode"),r.code);
+assert.notEqual(salesMatchKey(r),salesMatchKey({...r,planId:"different"}));
+const ar=salesWhatsAppText(r,true),en=salesWhatsAppText(r,false);
+assert.match(ar,/المقدم الثاني/);assert.match(ar,/أعلى دفعة مجدولة خلال 3 شهور/);assert.match(ar,/الصيانة \(منفصلة\)/);assert.match(ar,/السعر والإتاحة قابلان للتحديث/);
+assert.match(en,/4,000,000 EGP/);assert.match(en,/Second down payment: 200,000 EGP/);assert.match(en,/6 years \+ 6 months/);
+assert.doesNotMatch(salesWhatsAppText({...r,secondDown:"0"},false),/Second down payment:/);
+console.log("PASS Rafiq bilingual message, separate second down and maintenance, safe offer routing and comparison identity");
