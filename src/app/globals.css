@@ -314,3 +314,23 @@ html[dir="rtl"] .shell > .main,.shell[dir="rtl"] > .main,.shell:dir(rtl) > .main
 .admin-cpanel .admin-top-actions{flex-shrink:0}
 @media(max-width:850px){.admin-cpanel .admin-topbar{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center}.admin-cpanel .admin-mobile-toggle{width:40px;height:40px;flex:none}.admin-cpanel .admin-top-actions{margin:0;gap:6px}.admin-header-bell{width:38px;height:38px}.admin-cpanel .admin-breadcrumb strong{font-size:16px}}
 @media(max-width:540px){.admin-cpanel .admin-topbar{grid-template-columns:40px minmax(0,1fr) 38px}.admin-cpanel .admin-top-actions{display:contents}.admin-cpanel .admin-header-bell{grid-column:3;grid-row:1}.admin-cpanel .admin-top-actions>.btn{grid-column:2;grid-row:2;justify-self:start}.admin-cpanel .admin-top-actions>form{grid-column:3;grid-row:2;justify-self:end}.admin-cpanel .admin-top-actions>form .btn{white-space:nowrap}.admin-cpanel .admin-breadcrumb{grid-column:2;grid-row:1}.admin-cpanel .admin-mobile-toggle{grid-column:1;grid-row:1}}
+
+/* Single sales shell: tabs swap content without remounting navigation. */
+.workspace-shell>.workspace-body{min-width:0;max-width:1600px;width:100%;margin-inline:auto;direction:ltr}
+html[dir="rtl"] .workspace-shell>.workspace-body{direction:rtl}
+.workspace-shell [hidden]{display:none!important}
+.workspace-toolbar{position:relative;z-index:1088;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 30px 0;padding:8px 0;min-height:50px}
+.workspace-toolbar-home{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#ffffffd9;color:#315b4b;padding:10px 15px;font-size:13px;font-weight:700;white-space:nowrap}
+.workspace-toolbar-actions{position:relative;display:flex;align-items:center;gap:9px;flex:none}
+.workspace-toolbar-actions>.atelier-favorites,.workspace-toolbar-actions>.atelier-notifications{position:static;inset:auto;z-index:auto}
+.workspace-toolbar-actions .atelier-bell{width:42px;height:42px;flex:none}
+.workspace-toolbar-actions .atelier-favorite-window,.workspace-toolbar-actions .atelier-notice-window{position:absolute;top:calc(100% + 8px);left:auto;right:auto;inset-inline-end:0;max-width:calc(100vw - 28px)}
+.workspace-toolbar-actions .atelier-favorite-window{z-index:2}
+.workspace-toolbar-actions .atelier-notice-window{z-index:3}
+.workspace-section-tabs{margin:10px 30px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.workspace-section-tabs a{min-width:0;text-align:center;display:flex;align-items:center;justify-content:center;min-height:42px;line-height:1.4}
+.workspace-section-tabs a:focus-visible,.workspace-toolbar-home:focus-visible{outline:2px solid #4b9279;outline-offset:2px}
+.workspace-shell .workspace-project>.main,.workspace-shell .workspace-project>div>.main{min-width:0}
+@media(max-width:1100px){.workspace-toolbar,.workspace-section-tabs{margin-inline:14px}}
+@media(max-width:760px){.workspace-toolbar{margin:0 6px;padding:5px 0;min-height:46px}.workspace-toolbar-actions .atelier-bell{width:40px;height:40px}.workspace-toolbar-home{padding:9px 12px;font-size:12px}.workspace-section-tabs{margin:8px 6px 0;grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-section-tabs a{min-height:40px;padding:8px 4px;font-size:12px}.workspace-shell .main{width:100%;max-width:100%;padding:14px 6px 18px}.workspace-toolbar-actions .atelier-favorite-window,.workspace-toolbar-actions .atelier-notice-window{max-height:calc(100dvh - 180px);max-width:calc(100vw - 28px)}}
+@media print{body:has(.comparison-document) .workspace-toolbar,body:has(.comparison-document) .workspace-section-tabs{display:none!important}body:has(.comparison-document) .workspace-body{display:block!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important}}
