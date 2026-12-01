@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { useLiveInventory } from "@/hooks/useLiveInventory";
-import { Sidebar } from "@/components/Sidebar";
 import { CairoPlazaInteractiveMap } from "@/components/CairoPlazaInteractiveMap";
 import { KawnInteractiveMap } from "@/components/KawnInteractiveMap";
 import { NasaInteractiveMap } from "@/components/NasaInteractiveMap";
@@ -56,9 +55,7 @@ export default function ArchitecturalPlan({email,projects,projectId,onProjectCha
   const currentMatches=currentShape?units.get(partitionKey(currentShape.unitCode))||[]:[];
   const currentStock=currentMatches.length===1?currentMatches[0]:undefined;
   const box=otherFloor?.viewBox.split(/\s+/).map(Number)||[0,0,1000,700];
-  return <div className="shell">
-    <Sidebar active="plans" projectId={projectId} email={email} shared={email==="Private link access"}/>
-    <main className="main">
+  return <main className="main">
       <header className="header-line">
         <div>
           <div className="eyebrow">{t("ENGINEERING / ARCHITECTURAL PLANS","الهندسة / المخططات المعمارية")}</div>
@@ -141,6 +138,5 @@ export default function ArchitecturalPlan({email,projects,projectId,onProjectCha
         <h2>{t("No approved unit outlines for this project yet","لا توجد حدود وحدات معتمدة لهذا المشروع حتى الآن")}</h2>
         <p>{t("An administrator can upload its engineering floorplan in settings.","يمكن إضافة المخطط الأصلي من إعدادات النظام.")}</p>
       </section>}
-    </main>
-  </div>;
+    </main>;
 }

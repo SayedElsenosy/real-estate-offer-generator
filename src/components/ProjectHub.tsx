@@ -1,6 +1,5 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {Sidebar} from "@/components/Sidebar";
 import {useLanguage} from "@/components/LanguageProvider";
 import {projectSummary} from "@/lib/project-summary";
 import {marketingFolders,type MarketingAsset} from "@/lib/marketing-catalog";
@@ -46,10 +45,8 @@ export function ProjectHub({project,email,inventory,marketing=false,libraryOnly=
  }catch(e){if(!(e instanceof Error&&e.name==="AbortError"))setMessage(t("Unable to share. Try downloading instead.","تعذرت المشاركة، جرب التنزيل."));}
  finally{setSharing("");}
  }
- return <div className="shell"><Sidebar active="studio" projectId={libraryOnly?"":project.id} email={email} shared={email==="Private link access"}/><main className="main project-dashboard">
- <a className="workspace-back" href={email==="Private link access"?"/shared":"/studio"}>{t("All projects","كل المشاريع")} ↗</a>
+ return <main className="main project-dashboard">
  <section className="dashboard-hero"><div className="hero-content"><div className="eyebrow">{t("PROJECT WORKSPACE","مساحة عمل المشروع")}</div><h1>{project.name}</h1><p>{marketing?t("Original project materials, ready to view and share.","مواد المشروع الأصلية للعرض والمشاركة."):t("Live availability, unit sizes, prices and payment plans in one place.","الإتاحات والأسعار والمساحات وأنظمة السداد في مكان واحد.")}</p></div></section>
- {!libraryOnly&&<nav className="project-tabs" aria-label={t("Project sections","أقسام المشروع")}><a href={base+"&view=overview"} aria-current={!marketing?"page":undefined}>{t("Overview","نظرة عامة")}</a><a href={base}>{t("Offer studio","الأوفرات")}</a><a href={"/plans?projectId="+encodeURIComponent(project.id)}>{t("Interactive plans","المخطط التفاعلي")}</a><a href={base+"&view=marketing"} aria-current={marketing?"page":undefined}>{t("Marketing library","المكتبة التسويقية")}</a></nav>}
  {!libraryOnly&&<a className="btn soft" style={{marginTop:12}} href={base+"&view=content"}>{t("Create marketing content","إنشاء محتوى تسويقي")}</a>}
  {marketing?<><div className="dashboard-section"><h2>{t("Marketing library","المكتبة التسويقية")}</h2><span>{libraryLoading?"…":assets.length} {t("materials","ملفات")}</span></div>
  {libraryLoading&&<p role="status" className="muted">{t("Loading materials…","جاري تحميل المكتبة…")}</p>}{libraryError&&<div className="notice" role="alert">{t("Could not load library","تعذر تحميل المكتبة")} <button className="btn soft" onClick={()=>setRetry(v=>v+1)}>{t("Retry","إعادة المحاولة")}</button></div>}
@@ -71,5 +68,5 @@ export function ProjectHub({project,email,inventory,marketing=false,libraryOnly=
  <div className="project-stat-grid range-grid">{[[t("Available prices (EGP)","أسعار المتاح (جنيه)"),stats.price],[t("Available areas (m²)","مساحات المتاح (م²)"),stats.area],[t("Total price / area (EGP/m²)","إجمالي السعر ÷ المساحة (جنيه/م²)"),stats.rate]].map(([l,v])=><article className="metric" key={String(l)}><div className="eyebrow">{String(l)}</div><strong>{stale?"—":range(v as number[]|null)}</strong></article>)}</div>
  <p className="muted">{t("Price / area is an indicative ratio, not the official metre rate; totals may include garden or garage fees.","نسبة السعر للمساحة استرشادية وليست سعر المتر الرسمي؛ قد يشمل الإجمالي حديقة أو جراج.")}</p>
  <div className="grid2"><section className="panel"><h2>{t("Available units by type","المتاح حسب النشاط")}</h2>{!stale&&stats.types.map(([type,count])=><div key={type} className="project-type-row"><span>{type||t("Unspecified","غير محدد")}</span><b>{count}</b><div><i style={{width:count/Math.max(1,stats.available)*100+"%"}}/></div></div>)}{!stale&&!stats.available&&<p>{t("No available units","لا توجد وحدات متاحة")}</p>}</section><section className="panel"><h2>{t("Payment plans","أنظمة السداد")}</h2>{project.paymentPlans.map(p=><div className="detailrow" key={p.id}><span>{p.name}<small style={{display:"block"}}>{p.downPaymentPct}% {t("down","مقدم")} · {p.months} {t("months","شهر")}</small></span><b>{p.installmentIntervalMonths===3?t("Quarterly","ربع سنوي"):t("Monthly","شهري")}</b></div>)}</section></div></>}
- </main></div>;
+ </main>;
 }

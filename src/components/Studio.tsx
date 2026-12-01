@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import Link from "next/link";
-import { Sidebar } from "@/components/Sidebar";
 import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import { unitKey } from "@/lib/unit-code";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -148,15 +147,14 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
     } finally { setGenerating(false); }
   }
   const toggle = (id: string, checked: boolean) => setChosenPlans(ids => checked ? [...ids, id] : ids.filter(x => x !== id));
-  return <div className="shell"><Sidebar active="studio" projectId={projectId} email={email} shared={email==="Private link access"} /><main className="main">
-    <a className="workspace-back" href="/studio">{tr("Overview")} <span aria-hidden="true">↗</span></a>
+  return <main className="main">
     <header className="header-line"><div><div className="eyebrow">{tr("OFFER STUDIO / LIVE INVENTORY")}</div><h1>{project?.name||tr("Build a property offer")}</h1><p className="muted">{tr("Pick a project, inspect a unit and include one or more financial scenarios.")}</p></div>
       <div style={{ minWidth: 230 }}><label className="fieldlabel">{tr("ACTIVE PROJECT")}
         <select className="field" value={projectId} onChange={e => {setProjectId(e.target.value);setSelected("");setFloorNumber("");setChosenPlans(defaultPlans(e.target.value));clearInventoryFilters();}}>
           {projects.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></label></div>
     </header>
-    <div className="actionline" style={{marginBottom:14}}><Link className="btn soft" href={"/studio?projectId="+encodeURIComponent(projectId)+"&view=overview"}>{tr("Overview")}</Link><Link className="btn soft" href={"/plans?projectId="+encodeURIComponent(projectId)}>{tr("Interactive Plans")}</Link><span className="pill">{project?.paymentPlans.length||0} {tr("Payment plan options")}</span></div>
+    <div className="actionline" style={{marginBottom:14}}><span className="pill">{project?.paymentPlans.length||0} {tr("Payment plan options")}</span></div>
     {(error||offerError) && <div className="notice" role="alert" style={{marginBottom:18}}>{error||offerError}</div>}
     <div className="muted" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:8}}>
       <span>{tr("Auto-refresh every 10 seconds while this tab is open")}</span>
@@ -306,5 +304,5 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
         </section>
       </div>
     </div>
-  </main></div>;
+  </main>;
 }

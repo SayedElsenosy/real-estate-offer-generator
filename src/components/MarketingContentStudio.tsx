@@ -1,6 +1,5 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {Sidebar} from "@/components/Sidebar";
 import {useLanguage} from "@/components/LanguageProvider";
 import {useLiveInventory} from "@/hooks/useLiveInventory";
 import {isAvailable} from "@/lib/availability";
@@ -38,7 +37,7 @@ export function MarketingContentStudio({projects,email,initialProject="",initial
  }catch{if(mounted.current)setError(t("Could not use this original image. Choose another library image.","تعذر استخدام الصورة الأصلية دي. اختار صورة تانية من المكتبة."));}finally{if(object)URL.revokeObjectURL(object);if(mounted.current)setRendering(false);}}
  async function shareImage(){if(!poster)return;try{const blob=await (await fetch(poster)).blob(),file=new File([blob],"offer-atelier-marketing.png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:draft});else setError(t("Download the image and attach it to WhatsApp manually.","نزّل الصورة وأرفقها يدويًا في واتساب."));}catch(e){if(!(e instanceof Error&&e.name==="AbortError"))setError(t("Sharing is unavailable. Download the image instead.","المشاركة غير متاحة. نزّل الصورة بدلًا منها."));}}
  const locked=busy||rendering;
- return <div className="shell"><Sidebar active="home" email={email} shared={email==="Private link access"}/><main className="main"><header><div className="eyebrow">OFFER ATELIER / CONTENT STUDIO</div><h1>{t("Marketing content studio","استوديو المحتوى التسويقي")}</h1><p className="muted">{t("Create editable sales content with verified inventory and original project artwork.","جهز محتوى قابل للتعديل باستخدام المخزون المباشر والماتريال الأصلية.")}</p></header>
+ return <main className="main"><header><div className="eyebrow">OFFER ATELIER / CONTENT STUDIO</div><h1>{t("Marketing content studio","استوديو المحتوى التسويقي")}</h1><p className="muted">{t("Create editable sales content with verified inventory and original project artwork.","جهز محتوى قابل للتعديل باستخدام المخزون المباشر والماتريال الأصلية.")}</p></header>
  <div className="grid2"><section className="panel stack">
  <label className="fieldlabel">{t("Project","المشروع")}<select className="field" disabled={locked} value={pid} onChange={e=>{setPid(e.target.value);setUnitId("");setPlanId("");clear();}}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <label className="fieldlabel">{t("Content scope","نوع المحتوى")}<select className="field" disabled={locked} value={mode} onChange={e=>{setMode(e.target.value==="unit"?"unit":"project");clear();}}><option value="project">{t("Project availability","إتاحات المشروع")}</option><option value="unit">{t("Specific unit and plan","وحدة ونظام سداد محدد")}</option></select></label>
@@ -54,5 +53,5 @@ export function MarketingContentStudio({projects,email,initialProject="",initial
  {assetError&&<small className="muted">{t("Original image library unavailable.","المكتبة الأصلية غير متاحة.")}</small>}
  <button className="btn" type="button" disabled={locked||!facts||!selectedAsset} onClick={()=>void renderPoster()}>{rendering?t("Preparing design…","جاري تجهيز التصميم…"):t("Create visual post","إنشاء التصميم")}</button>
  {poster&&<><img style={{width:"100%",maxWidth:540,height:"auto"}} src={poster} alt={t("Generated marketing design","التصميم التسويقي")}/><a className="btn" href={poster} download="offer-atelier-marketing.png">{t("Download PNG","تنزيل التصميم PNG")}</a><button type="button" className="btn soft" onClick={()=>void shareImage()}>{t("Share design","مشاركة التصميم")}</button></>}
- {error&&<p role="alert" className="notice">{error}</p>}</section></div></main></div>;
+ {error&&<p role="alert" className="notice">{error}</p>}</section></div></main>;
 }

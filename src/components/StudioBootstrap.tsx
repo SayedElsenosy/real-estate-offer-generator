@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import ArchitecturalPlan from "@/components/ArchitecturalPlan";
 import { useLiveInventory } from "@/hooks/useLiveInventory";
-import { readWorkspaceRoute,workspaceHref,workspaceProject,type WorkspaceRoute } from "@/lib/workspace-navigation";
+import { readWorkspaceRoute,workspaceHref,workspaceProject,workspaceSessionHref,type WorkspaceRoute } from "@/lib/workspace-navigation";
 import { Sidebar } from "@/components/Sidebar";
 import {HomeProjectCards} from "@/components/HomeProjectCards";
 import {PwaInstall} from "@/components/PwaInstall";
@@ -32,7 +32,9 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   const [retryKey, setRetryKey] = useState(0);
   const [route,setRoute]=useState<WorkspaceRoute|null>(null);
   const lastProject=useRef("");
+  const entryPath=useRef("");
   useEffect(()=>{
+    entryPath.current=window.location.pathname;
     const sync=()=>{const next=readWorkspaceRoute(window.location.pathname,window.location.search);if(next.projectId&&!marketingOnlyProjects.some(p=>p.id===next.projectId))lastProject.current=next.projectId;setRoute(next);};
     sync();window.addEventListener("popstate",sync);
     return()=>window.removeEventListener("popstate",sync);
@@ -42,9 +44,10 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     if(url.origin!==window.location.origin)return;
     const next=readWorkspaceRoute(url.pathname,url.search);
     if(next.projectId&&!marketingOnlyProjects.some(p=>p.id===next.projectId))lastProject.current=next.projectId;
-    if(url.pathname+url.search!==window.location.pathname+window.location.search){
-      if(replace)window.history.replaceState(null,"",url.pathname+url.search);
-      else window.history.pushState(null,"",url.pathname+url.search);
+    const hrefInSession=workspaceSessionHref(entryPath.current||window.location.pathname,next);
+    if(hrefInSession!==window.location.pathname+window.location.search){
+      if(replace)window.history.replaceState(null,"",hrefInSession);
+      else window.history.pushState(null,"",hrefInSession);
     }
     setRoute(next);
     if(!replace)window.scrollTo({top:0,behavior:"instant"});
@@ -57,8 +60,9 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     if(url.origin!==window.location.origin||!["/studio","/plans","/shared"].includes(url.pathname)||url.hash)return;
     e.preventDefault();e.stopPropagation();
     const key=link.dataset.navKey;
-    if((key==="plans"||key==="studio")&&!url.searchParams.has("projectId")&&lastProject.current){
-      url.searchParams.set("projectId",lastProject.current);
+    if((key==="plans"||key==="studio")&&!url.searchParams.has("projectId")){
+      const project=lastProject.current||bootstrap?.projects.find(p=>p.id==="cairo-plaza")?.id||bootstrap?.projects[0]?.id;
+      if(project)url.searchParams.set("projectId",project);
     }
     navigate(url.pathname+url.search);
   }
@@ -114,19 +118,17 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
 
   function renderWorkspace(){
   if (bootstrap && route) {
-    if(route.view==="content")return <div onClickCapture={workspaceClick}><MarketingContentStudio key={JSON.stringify([route.projectId,route.unitCode,route.unitFloor,route.planId])} projects={bootstrap.projects} email={bootstrap.email} initialProject={route.projectId||lastProject.current} initialUnit={route.unitCode} initialFloor={route.unitFloor} initialPlan={route.planId}/></div>;
-    if(route.view==="compare")return <div onClickCapture={workspaceClick}><ComparisonWorkspace email={bootstrap.email} projects={bootstrap.projects}/></div>;
-    if(route.view==="search")return <div onClickCapture={workspaceClick}><BudgetSearch key={route.projectId} projects={bootstrap.projects} email={bootstrap.email} activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:""}/></div>;
+    if(route.view==="content")return <><MarketingContentStudio key={JSON.stringify([route.projectId,route.unitCode,route.unitFloor,route.planId])} projects={bootstrap.projects} email={bootstrap.email} initialProject={route.projectId||lastProject.current} initialUnit={route.unitCode} initialFloor={route.unitFloor} initialPlan={route.planId}/></>;
+    if(route.view==="compare")return <><ComparisonWorkspace email={bootstrap.email} projects={bootstrap.projects}/></>;
+    if(route.view==="search")return <><BudgetSearch key={route.projectId} projects={bootstrap.projects} email={bootstrap.email} activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:""}/></>;
     const library=route.view==="marketing"?marketingOnlyProjects.find(p=>p.id===route.projectId):undefined;
-    if(library)return <div onClickCapture={workspaceClick}><ProjectHub key={library.id} project={{...library,paymentPlans:[]}} email={bootstrap.email} marketing libraryOnly/></div>;
+    if(library)return <><ProjectHub key={library.id} project={{...library,paymentPlans:[]}} email={bootstrap.email} marketing libraryOnly/></>;
     const projectId=workspaceProject(route,bootstrap.projects.map(p=>p.id),lastProject.current);
     const chosen=bootstrap.projects.find(p=>p.id===projectId);
-    if(chosen&&route.view!=="home")return <div onClickCapture={workspaceClick}><WorkspaceProject key={chosen.id} bootstrap={bootstrap} projectId={chosen.id} route={route} onProjectChange={id=>navigate(workspaceHref(route.view,id))}/></div>;
+    if(chosen&&route.view!=="home")return <><WorkspaceProject key={chosen.id} bootstrap={bootstrap} projectId={chosen.id} route={route} onProjectChange={id=>navigate(workspaceHref(route.view,id))}/></>;
     const ar = language === "ar";
 
-    return <div onClickCapture={workspaceClick}><div className="shell workspace-home">
-      <Sidebar active="home" email={bootstrap.email} shared={bootstrap.email === "Private link access"} />
-      <main className="main project-dashboard">
+    return <><main className="main project-dashboard">
         <div className="dashboard-top"><span>OFFER ATELIER / {ar ? "المشاريع" : "WORKSPACE"}</span><span className="live-label"><i/> {ar ? "بيانات مباشرة" : "Live inventory"}</span></div>
         <section className="dashboard-hero">
           <div className="hero-content"><div className="eyebrow">{ar ? "مساحة عمل عقارية" : "REAL ESTATE WORKSPACE"}</div>
@@ -139,8 +141,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
         <div className="dashboard-section"><h2>{ar?"مكتبات تسويقية إضافية":"Additional marketing libraries"}</h2></div>
         <HomeProjectCards projects={[...marketingOnlyProjects]} ar={ar} libraryOnly/>
         {!bootstrap.projects.length && <p className="panel">{ar ? "لا توجد مشاريع متاحة حاليًا." : "No projects available."}</p>}
-      </main>
-    </div></div>;
+      </main></>;
   }
   return <main className="main" role="status" aria-live="polite">
     <div className="panel" style={{ maxWidth: 680, margin: "56px auto" }}>
@@ -158,14 +159,34 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     </div>
   </main>;
   }
-  return <>{renderWorkspace()}{bootstrap&&route&&<FloatingAssistant activeProject={bootstrap.projects.some(p=>p.id===route.projectId)?route.projectId:lastProject.current} projectNames={bootstrap.projects} onNavigate={navigate}/>} {bootstrap&&route&&<InventoryNotifications projects={bootstrap.projects} onNavigate={navigate} home={route.view==="home"}/>} {bootstrap&&route&&<FavoritesPanel onNavigate={navigate}/>}</>;
+  if(!bootstrap||!route)return renderWorkspace();
+  const ar=language==="ar",shared=bootstrap.email==="Private link access";
+  const projectId=workspaceProject(route,bootstrap.projects.map(p=>p.id),lastProject.current);
+  const active=route.view==="plans"?"plans":route.view==="search"?"search":route.view==="home"||route.view==="compare"||route.view==="content"?"home":"studio";
+  return <div className="shell workspace-shell" onClickCapture={workspaceClick}>
+    <Sidebar active={active} email={bootstrap.email} shared={shared} projectId={projectId||lastProject.current}/>
+    <div className="workspace-body">
+      <header className="workspace-toolbar" dir={ar?"rtl":"ltr"}><a className="workspace-toolbar-home" href={workspaceHref("home","",shared)}>{ar?"كل المشاريع":"All projects"}</a><div className="workspace-toolbar-actions"><FavoritesPanel onNavigate={navigate}/><InventoryNotifications projects={bootstrap.projects} onNavigate={navigate} home={route.view==="home"}/></div></header>
+      {renderWorkspace()}
+    </div>
+    <FloatingAssistant activeProject={projectId||lastProject.current} projectNames={bootstrap.projects} onNavigate={navigate}/>
+  </div>;
 }
 
-/** One live inventory poll per selected project, reused across both views. */
+/** One live inventory poll per selected project; lazy mounted tabs preserve choices. */
 function WorkspaceProject({bootstrap,projectId,route,onProjectChange}:{bootstrap:Bootstrap;projectId:string;route:WorkspaceRoute;onProjectChange:(id:string)=>void}){
+ const {language}=useLanguage(),ar=language==="ar";
  const includeFloors=!["cairo-plaza","nasa","vida","kawn","aqmar"].includes(projectId);
  const inventory=useLiveInventory(projectId,includeFloors);
- if(route.view==="overview"||route.view==="marketing")return <ProjectHub project={bootstrap.projects.find(p=>p.id===projectId)!} email={bootstrap.email} inventory={inventory} marketing={route.view==="marketing"}/>;
- if(route.view==="plans")return <ArchitecturalPlan email={bootstrap.email} projects={bootstrap.projects} projectId={projectId} onProjectChange={onProjectChange} inventory={inventory}/>;
- return <Studio key={route.unitCode+"|"+route.unitFloor+"|"+(route.planId||"")} email={bootstrap.email} projects={bootstrap.projects} initialProjectId={projectId} onProjectChange={onProjectChange} inventory={inventory} requestedUnitCode={route.unitCode} requestedUnitFloor={route.unitFloor} requestedPlanId={route.planId}/>;
+ const [visited,setVisited]=useState<WorkspaceRoute["view"][]>([route.view]);
+ if(!visited.includes(route.view))setVisited([...visited,route.view]);
+ const [requested,setRequested]=useState({code:route.unitCode,floor:route.unitFloor,plan:route.planId||""});
+ if(route.view==="studio"&&route.unitCode&&(requested.code!==route.unitCode||requested.floor!==route.unitFloor||requested.plan!==(route.planId||"")))setRequested({code:route.unitCode,floor:route.unitFloor,plan:route.planId||""});
+ const tabs=[["overview",ar?"نظرة عامة":"Overview"],["studio",ar?"الأوفرات":"Offers"],["plans",ar?"المخطط التفاعلي":"Interactive plans"],["marketing",ar?"المكتبة التسويقية":"Marketing library"]] as const;
+ return <div className="workspace-project">
+ <nav className="project-tabs workspace-section-tabs" aria-label={ar?"أقسام المشروع":"Project sections"}>{tabs.map(([view,label])=><a key={view} href={workspaceHref(view,projectId)} aria-current={route.view===view?"page":undefined}>{label}</a>)}</nav>
+ {(visited.includes("overview")||visited.includes("marketing"))&&<div hidden={route.view!=="overview"&&route.view!=="marketing"}><ProjectHub project={bootstrap.projects.find(p=>p.id===projectId)!} email={bootstrap.email} inventory={inventory} marketing={route.view==="marketing"}/></div>}
+ {visited.includes("plans")&&<div hidden={route.view!=="plans"}><ArchitecturalPlan email={bootstrap.email} projects={bootstrap.projects} projectId={projectId} onProjectChange={onProjectChange} inventory={inventory}/></div>}
+ {visited.includes("studio")&&<div hidden={route.view!=="studio"}><Studio key={JSON.stringify(requested)} email={bootstrap.email} projects={bootstrap.projects} initialProjectId={projectId} onProjectChange={onProjectChange} inventory={inventory} requestedUnitCode={requested.code} requestedUnitFloor={requested.floor} requestedPlanId={requested.plan}/></div>}
+ </div>;
 }
