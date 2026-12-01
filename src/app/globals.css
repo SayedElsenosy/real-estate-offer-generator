@@ -306,3 +306,11 @@ html[dir="rtl"] .shell > .main,.shell[dir="rtl"] > .main,.shell:dir(rtl) > .main
 @media(prefers-reduced-motion:reduce){.admin-cpanel *{transition:none!important}}
 
 .admin-rail-search{display:none}@media(max-width:850px){.admin-top-actions .admin-search{display:none}.admin-top-actions{width:auto}.admin-rail-search{display:flex;align-items:center;gap:7px;padding:9px 10px;border-radius:10px;background:#ffffff10;border:1px solid #ffffff20;color:#dce9df}.admin-rail-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:13px}.admin-rail-search input::placeholder{color:#b6c8be}.admin-rail-search:focus-within{outline:2px solid #c09c5e}}
+
+/* Admin actions must occupy their own layout cells: no fixed bell over mobile menu. */
+.admin-header-bell{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:11px;border:1px solid #dce7df;background:#f4f8f4;color:#174a3d}
+.admin-header-bell:hover,.admin-header-bell[aria-current="page"]{background:#e1eee5;border-color:#b6d1bf}
+.admin-header-bell b{position:absolute;inset-block-start:-4px;inset-inline-end:-4px;border-radius:100px;background:#b54238;color:white;font-size:10px;min-width:17px;padding:2px 4px;border:1px solid white;line-height:1.1}
+.admin-cpanel .admin-top-actions{flex-shrink:0}
+@media(max-width:850px){.admin-cpanel .admin-topbar{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center}.admin-cpanel .admin-mobile-toggle{width:40px;height:40px;flex:none}.admin-cpanel .admin-top-actions{margin:0;gap:6px}.admin-header-bell{width:38px;height:38px}.admin-cpanel .admin-breadcrumb strong{font-size:16px}}
+@media(max-width:540px){.admin-cpanel .admin-topbar{grid-template-columns:40px minmax(0,1fr) 38px}.admin-cpanel .admin-top-actions{display:contents}.admin-cpanel .admin-header-bell{grid-column:3;grid-row:1}.admin-cpanel .admin-top-actions>.btn{grid-column:2;grid-row:2;justify-self:start}.admin-cpanel .admin-top-actions>form{grid-column:3;grid-row:2;justify-self:end}.admin-cpanel .admin-top-actions>form .btn{white-space:nowrap}.admin-cpanel .admin-breadcrumb{grid-column:2;grid-row:1}.admin-cpanel .admin-mobile-toggle{grid-column:1;grid-row:1}}
