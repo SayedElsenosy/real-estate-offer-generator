@@ -7,6 +7,8 @@ import type { NasaOfferLocation } from "@/lib/nasa-offer-location";
 import {createVidaBrandedOffer} from "@/lib/vida-branded-pdf";
 import type {VidaOfferArtwork} from "@/lib/vida-offer-assets";
 import type {VidaOfferDetails} from "@/lib/vida-offer-details";
+import type {AqmarPdfDrawing} from "@/lib/aqmar-offer-drawing";
+import {drawAqmarMaster} from "@/lib/aqmar-pdf-image";
 import type { VidaPdfDrawing } from "@/lib/vida-brochure-download";
 import { drawOriginalVidaImage,drawOriginalVidaSiteWithMarker } from "@/lib/vida-pdf-image";
 import type { InventoryUnit } from "@/lib/sheets";
@@ -20,7 +22,7 @@ import type {KawnOfferArtwork} from "@/lib/kawn-offer-assets";
 import type { KawnOfferLocation } from "@/lib/kawn-offer-location";
 export type Props = { company:string; logoUrl?:string|null; project:string; unit:InventoryUnit; issuedAt:string;
   floor:FloorGeometry; location?:PdfUnitLocation|null; nasaLocation?:NasaOfferLocation|null; kawnLocation?:KawnOfferLocation|null; kawnArtwork?:KawnOfferArtwork|null;
-  vidaDrawing?:VidaPdfDrawing|null; vidaArtwork?:VidaOfferArtwork|null; vidaDetails?:VidaOfferDetails|null; cairoPremium?:boolean; cairoArtwork?:CairoPremiumArtwork|null;
+  aqmarDrawing?:AqmarPdfDrawing|null; vidaDrawing?:VidaPdfDrawing|null; vidaArtwork?:VidaOfferArtwork|null; vidaDetails?:VidaOfferDetails|null; cairoPremium?:boolean; cairoArtwork?:CairoPremiumArtwork|null;
   schedules:OfferSchedule[] };
 const W=595.28,H=841.89, LEFT=43,RIGHT=W-43;
 const navy=rgb(0.09,0.16,0.26), gold=rgb(0.70,0.53,0.29), gray=rgb(0.47,0.55,0.64),
@@ -156,7 +158,7 @@ export async function drawKawnPdfLocation(pdf:PDFDocument,page:PDFPage,plan:Kawn
  if(plan.outline)page.drawSvgPath(plan.outline,{x:x-vx*scale,y:y+h+vy*scale,scale,color:rgb(.96,.74,.33),opacity:.65,borderColor:rgb(.54,.31,.08),borderWidth:.6});
 }
 
-export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules}:Props):Promise<Uint8Array> {
+export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,aqmarDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules}:Props):Promise<Uint8Array> {
   const pdf=await PDFDocument.create();
   const regular=await pdf.embedFont(StandardFonts.Helvetica);
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -220,6 +222,10 @@ export async function createPropertyOfferPdf({company,logoUrl,project,unit,issue
     await drawNasaPdfLocation(pdf,map,nasaLocation);
   } else if(kawnLocation){
     await drawKawnPdfLocation(pdf,map,kawnLocation);
+  } else if(aqmarDrawing?.planImage){
+    await drawOriginalVidaImage(pdf,map,aqmarDrawing.planImage,{x:LEFT+9,y:337,width:RIGHT-LEFT-18,height:306});
+  } else if(aqmarDrawing?.floorImage){
+    await drawOriginalVidaImage(pdf,map,aqmarDrawing.floorImage,{x:LEFT+9,y:337,width:RIGHT-LEFT-18,height:306});
   } else if(vidaDrawing?.status==="matched"&&vidaDrawing.planImage){
     await drawOriginalVidaImage(pdf,map,vidaDrawing.planImage,{x:LEFT+9,y:337,width:RIGHT-LEFT-18,height:306});
   } else if(floor && floor.shapes.length>0 && floor.backgroundData?.startsWith("data:image/")){
@@ -249,10 +255,17 @@ export async function createPropertyOfferPdf({company,logoUrl,project,unit,issue
   if(vidaDrawing)map.drawText("Building "+vidaDrawing.building+" / Phase "+vidaDrawing.phase+
     (vidaDrawing.status==="matched"?" / Original brochure page "+vidaDrawing.brochurePage:" / Drawing needs review"),
     {x:LEFT,y:246,font:regular,size:9,color:gray});
-  map.drawText(kawnLocation ? (kawnLocation.outline ? "Kawn approximate sales outline; not an engineering measurement." : "Kawn floor reference only; unit position has not been verified.") : nasaLocation ? "NASA outline is approximately traced from PDF; engineering verification required." : location?.reviewed ? "Highlighted outline is pending final engineering verification." :
+  map.drawText(aqmarDrawing ? (aqmarDrawing.planImage?"Original brochure unit-type plan; mirrored units may share a drawing.":"Floor-type reference only; exact unit drawing not verified.") : kawnLocation ? (kawnLocation.outline ? "Kawn approximate sales outline; not an engineering measurement." : "Kawn floor reference only; unit position has not been verified.") : nasaLocation ? "NASA outline is approximately traced from PDF; engineering verification required." : location?.reviewed ? "Highlighted outline is pending final engineering verification." :
     "Engineering drawing shown for location reference, not measurement.",{
     x:LEFT,y:265,font:regular,size:9,color:gray
   });
+  if(aqmarDrawing?.masterImage){
+    const master=pdf.addPage([W,H]);
+    header(master,company,"BUILDING LOCATION","AQMAR / "+printable(unit.code),bold,regular,logo);
+    await drawAqmarMaster(pdf,master,aqmarDrawing.masterImage,aqmarDrawing.building,{x:LEFT+8,y:238,width:RIGHT-LEFT-16,height:444});
+    master.drawText("Building "+aqmarDrawing.building+" "+aqmarDrawing.wing,{x:LEFT,y:201,font:bold,size:12,color:navy});
+    master.drawText("Orange ring marks the selected building on the original masterplan.",{x:LEFT,y:178,font:regular,size:9,color:gray});
+  }
   if(vidaDrawing?.status==="matched"&&vidaDrawing.masterImage){
     const master=pdf.addPage([W,H]);
     header(master,company,"BUILDING LOCATION","Vida / Phase "+vidaDrawing.phase,bold,regular,logo);
