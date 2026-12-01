@@ -9,7 +9,7 @@ type Project={id:string;name:string};
 
 const readLocal=<T,>(key:string,fallback:T):T=>{try{return JSON.parse(localStorage.getItem(key)||"null")??fallback;}catch{return fallback;}};
 const save=(key:string,value:unknown)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
-export function InventoryNotifications({projects,onNavigate,home=false,embedded=false}:{projects:Project[];onNavigate?:(href:string)=>void;home?:boolean;embedded?:boolean}){
+export function InventoryNotifications({projects,onNavigate,home=false,embedded=false,onUnreadChange}:{projects:Project[];onNavigate?:(href:string)=>void;home?:boolean;embedded?:boolean;onUnreadChange?:(count:number)=>void}){
  const {language}=useLanguage(),ar=language==="ar",t=(en:string,a:string)=>ar?a:en;
  const [open,setOpen]=useState(false),[notices,setNotices]=useState<Notice[]>([]),[seen,setSeen]=useState<string[]>([]),[only,setOnly]=useState(false),[project,setProject]=useState(""),[unit,setUnit]=useState(""),[floor,setFloor]=useState(""),[error,setError]=useState(false),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false);
  const {follows,add,remove}=useNoticeFollows();
@@ -42,6 +42,7 @@ export function InventoryNotifications({projects,onNavigate,home=false,embedded=
  },[key]);
  const visible=filterNotices(notices,seen,follows,{project:filterProject,category:filterCategory,onlyFollowed:only,onlyUnread});
  const unread=notices.filter(n=>!seen.includes(n.id)).length;
+ useEffect(()=>{if(loaded)onUnreadChange?.(unread);},[loaded,unread,onUnreadChange]);
  const counts={opportunities:visible.filter(n=>noticeCategory(n)==="opportunities").length,prices:visible.filter(n=>n.kind==="price").length,plans:visible.filter(n=>noticeCategory(n)==="plans").length};
  function mark(ids:string[]){setSeen(old=>[...new Set([...old,...ids])].slice(-600));}
  function addFollow(){if(!project)return;if(add({project,unit:unit.trim(),floor:floor.trim()})){setUnit("");setFloor("");}}
