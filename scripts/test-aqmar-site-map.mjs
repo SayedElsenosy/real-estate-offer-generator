@@ -22,3 +22,20 @@ assert.equal(aqmarFloorReference(18,4),80);
 assert.equal(aqmarFloorReference(44,2),62);
 assert.equal(aqmarFloorReference(24,1),null);
 console.log("AQMAR map metadata verified; no undocumented types inferred");
+
+import {aqmarUnitReference} from "../src/lib/aqmar-unit-reference.ts";
+import {aqmarArtworkIds} from "../src/lib/aqmar-artwork-assets.ts";
+const u=(code,floor,area)=>({code,floor,area:String(area)});
+assert.equal(aqmarUnitReference(u("3A-01","Ground",88.5)).asset,"unit-47-L");
+assert.equal(aqmarUnitReference(u("3B-04","Ground",88.5)).asset,"unit-47-L");
+assert.equal(aqmarUnitReference(u("1-501","Fifth",136)).asset,"unit-90-L");
+assert.equal(aqmarUnitReference(u("18B-402","Fourth+ Fifth + ROOF",285.9)).asset,"unit-83-F");
+assert.equal(aqmarUnitReference(u("45A-504","Fifth",108.5)).asset,"unit-62-R");
+assert.equal(aqmarUnitReference(u("24A-01","Ground",88)),null);
+assert.equal(aqmarUnitReference(u("43B-402","Fourth",257)),null);
+assert.equal(aqmarUnitReference(u("3A-01","Ground",146)),null);
+assert.equal(aqmarUnitReference(u("3A-01","First",88.5)),null);
+assert.equal(Object.keys(aqmarArtworkIds).length,81);
+for(const b of aqmarSiteBuildings)for(let f=0;f<=5;f++){const page=aqmarFloorReference(b.id,f);if(page)assert(Object.hasOwn(aqmarArtworkIds,"floor-"+page));}
+assert(Object.hasOwn(aqmarArtworkIds,"site"));
+console.log("AQMAR original unit group, mirrored wing, area, floor and missing-artwork safeguards verified");
