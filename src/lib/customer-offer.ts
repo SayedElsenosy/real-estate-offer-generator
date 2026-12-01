@@ -30,9 +30,34 @@ export async function customerDetails(input:LinkInput,owner:string){
  const d=await customerUnit(input,owner),b=brandFor(input.projectId);
  const {project,unit,available,options,lastReadAt}=d;
  const assets=await readMarketingLibrary(project.id).catch(()=>[]);
- const brochureKeys:Record<string,string[]>= {kawn:["kawn-intro","kawn-clinics"],vida:["vida-intro","vida-p1","vida-p2"],aqmar:["aqmar-main","aqmar-p2"]};
- const brochureIds:Record<string,string[]>= {nasa:["1sqW5jONWh94Ww9KK7ktXujWNPXHGmE6Z"]};
- const brochures=assets.filter(a=>!a.hidden&&a.kind==="pdf"&&((brochureKeys[project.id]||[]).includes(a.key)||(brochureIds[project.id]||[]).includes(a.driveId))).map(a=>({ar:a.ar,en:a.en,url:"https://drive.google.com/file/d/"+encodeURIComponent(a.driveId)+"/view"}));
+ // Drive file IDs remain stable when the marketing catalog regenerates asset keys.
+ const brochureIds:Record<string,string[]>={
+  "cairo-plaza": [
+    "1ifXkGeFOQkxZE53roybQSKwr7NYLOkX0"
+  ],
+  "kawn": [
+    "1IuViHYf0GTWD0NYqq7aKlJqiK9wd-G91",
+    "10mSLpEA7sCdVY3KxSEfaq9aodNgqnb33",
+    "1kXAiNnEMcuGMniPaIKPkphCe14V5Dmpl"
+  ],
+  "nasa": [
+    "1sqW5jONWh94Ww9KK7ktXujWNPXHGmE6Z"
+  ],
+  "vida": [
+    "1Ru2Jd3Y9ryAJdVhyzOf-O1lEAtNQTNuY",
+    "1RXDrlnuomdCXzM8EkeYx2FDUE7CdCd_H",
+    "1hqf7bSgYHtimTZTGTihgqAlIRUT_hZUT",
+    "1eADOs7YJCIqw3j9T7VcznADU7g2r37jY"
+  ],
+  "aqmar": [
+    "1Z6LmgsEX3zZcwJjdzp1oCdr7YNAmkScf",
+    "18nUEL9FZC19dU0tPmEJ0cKoRwlQwmqEj"
+  ]
+};
+ const brochures=(brochureIds[project.id]||[]).flatMap(id=>{
+  const a=assets.find(a=>a.driveId===id&&a.projectId===project.id&&!a.hidden&&a.kind==="pdf");
+  return a?[{ar:a.ar,en:a.en,url:"https://drive.google.com/file/d/"+encodeURIComponent(a.driveId)+"/view"}]:[];
+ });
  return {projectId:project.id,project:project.name,company:project.companyName,brand:{ar:b.ar,en:b.en,accent:b.accent,logo:b.logo,cover:b.cover,darkLogo:b.darkLogo},unit:unit?{code:unit.code,floor:unit.floor,area:unit.area,type:unit.type||"",price:available?unit.price:null}:null,available,options,lastReadAt,language:input.language,contact:input.contact,brochures};
 }
 export async function customerDrawing(input:LinkInput,owner:string){
