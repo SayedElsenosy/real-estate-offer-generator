@@ -11,6 +11,7 @@ import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-
 import {FavoriteButton} from "@/components/FavoritesPanel";
 import {CustomerLinkButton} from "@/components/CustomerLinkButton";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
+import {aqmarUnitReference} from "@/lib/aqmar-unit-reference";
 import { VidaBrochurePreview } from "@/components/VidaBrochurePreview";
 import type { CairoFoodPricing } from "@/lib/cairo-food-pricing";
 
@@ -234,6 +235,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
             <FavoriteButton unit={{projectId,code:unit.code,floor:unit.floor}}/>
             <UnitSourceDetails projectId={projectId} code={unit.code} floor={unit.floor}/>
             {projectId==="vida"&&<VidaBrochurePreview code={unit.code} floor={unit.floor}/>}
+            {projectId==="aqmar"&&(()=>{const ref=aqmarUnitReference(unit);return ref?<img alt="AQMAR original unit-type drawing" src={"/api/aqmar/artwork?key="+encodeURIComponent(ref.asset)} style={{width:"100%",borderRadius:10}}/>:<p className="muted">AQMAR — Original drawing pending verification / الرسمة الأصلية قيد المطابقة</p>;})()}
           </> : <p className="muted">{tr("Current price, location and availability appear here once you select a unit.")}</p>}
         </section>
         <section className="panel"><div className="eyebrow">{tr("CUSTOM TERMS")}</div><h2 style={{marginTop:12}}>{tr("Payment plan options")}</h2><p className="muted">{tr("Each selected plan produces its own detailed payment schedule in the proposal PDF.")}</p>
