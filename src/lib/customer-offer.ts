@@ -8,6 +8,7 @@ import {calculateVidaWorkbookSchedule,isVidaWorkbookPlanId} from "@/lib/vida-pay
 import {getCairoOfferLocation} from "@/lib/cairo-offer-location";
 import {getKawnOfferLocation} from "@/lib/kawn-offer-location";
 import {getNasaOfferLocation} from "@/lib/nasa-offer-location";
+import {getAqmarPdfDrawing} from "@/lib/aqmar-offer-drawing";
 import {getVidaPdfDrawing} from "@/lib/vida-brochure-download";
 import {brandFor} from "@/lib/project-branding";
 import {readMarketingLibrary} from "@/lib/marketing-library-store";
@@ -67,6 +68,7 @@ export async function customerDrawing(input:LinkInput,owner:string){
  }
  if(project.id==="kawn"){const d=await getKawnOfferLocation(owner,unit.code,unit.floor,units);return d?{kind:"image" as const,image:d.image,viewBox:d.viewBox,outline:d.outline?[d.outline]:[],review:true}:null;}
  if(project.id==="nasa"){const d=await getNasaOfferLocation(owner,unit.code,unit.floor,units);return d?{kind:"image" as const,image:d.image,viewBox:"0 0 792 612",outline:[d.outline],review:true}:null;}
+ if(project.id==="aqmar"){const d=await getAqmarPdfDrawing(owner,unit);const image=d?.planImage||d?.floorImage;return image?{kind:"brochure" as const,image,review:true}:null;}
  if(project.id==="vida"){const d=await getVidaPdfDrawing(owner,unit);return d?.planImage?{kind:"brochure" as const,image:d.planImage,review:false}:null;}
  const p=await readPublicProject(project.id,unit.floor);
  const f=p?.floorPlans.find(f=>f.floor===unit.floor&&f.reviewStatus==="APPROVED");
