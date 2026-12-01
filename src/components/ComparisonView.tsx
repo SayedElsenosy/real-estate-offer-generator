@@ -7,11 +7,11 @@ type Details={project:string;company:string;brand:{accent:string};unit:{code:str
 type Drawing={kind:"svg"|"image"|"brochure";image?:string;viewBox?:string;paths?:{d:string}[];outline?:string[];review:boolean};
 type Column={token:string;details?:Details;error?:string;drawing?:Drawing|null;drawingError?:boolean};
 const request=(token:string,kind:string,signal:AbortSignal)=>fetch("/api/customer-offer/view",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,kind}),cache:"no-store",signal});
-export function ComparisonView({fragment:provided,embedded=false}:{fragment?:string;embedded?:boolean}){
+export function ComparisonView({fragment:provided}:{fragment?:string}){
  const [fragment,setFragment]=useState(provided||""),[cols,setCols]=useState<Column[]>([]),[lang,setLang]=useState<"ar"|"en">("ar"),[loaded,setLoaded]=useState(false),[refresh,setRefresh]=useState(0),[drawings,setDrawings]=useState(false),[drawBusy,setDrawBusy]=useState(false);
  const ar=lang==="ar",t=(en:string,a:string)=>ar?a:en;
  useEffect(()=>{const sync=()=>setFragment(provided??location.hash);sync();if(provided===undefined)window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[provided]);
- useEffect(()=>{const tokens=comparisonTokens(fragment);setLoaded(false);setDrawings(false);setCols(tokens.map(token=>({token})));if(!tokens.length){setLoaded(true);return;}
+ useEffect(()=>{const tokens=comparisonTokens(fragment);setLoaded(false);setDrawings(false);setDrawBusy(false);setCols(tokens.map(token=>({token})));if(!tokens.length){setLoaded(true);return;}
  const ac=new AbortController();let running=false,first=true;
  async function load(){if(running||document.visibilityState==="hidden")return;running=true;
  const next=await Promise.all(tokens.map(async token=>{try{const r=await request(token,"details",ac.signal);if(!r.ok)return {token,error:r.status===410?"expired":"offline"};return {token,details:await r.json() as Details};}catch{return {token,error:"offline"};}}));
@@ -30,7 +30,7 @@ export function ComparisonView({fragment:provided,embedded=false}:{fragment?:str
  [t("Payment plan","نظام السداد"),c=>c.details?.available?c.details.options[0]?.name||"—":"—"],
  [t("List price","السعر قبل الخصم"),c=>amount(schedule(c),"originalPrice")],[t("Discount","الخصم"),c=>schedule(c)?Number(schedule(c)!.discountPct)+"%":"—"],[t("Sale price","السعر بعد الخصم"),c=>amount(schedule(c),"totalPrice")],
  [t("Initial down payment","المقدم"),c=>amount(schedule(c),"downPayment")],[t("Second down payment","المقدم الثاني"),c=>{const s=schedule(c);return s?money(s.secondDownPayment)+(Number(s.secondDownPayment)>0?" · "+s.secondDownOffsetMonths+" "+t("months later","شهور بعد التعاقد"):""):"—";}],
- [t("Installment range","قيمة الأقساط"),c=>range(schedule(c))],[t("Term","المدة"),c=>schedule(c)?term(schedule(c)!.durationMonths):"—"],[t("Delivery","الاستلام"),c=>schedule(c)?.deliveryDate||t("Not specified","غير محدد")],
+ [t("Installment range","قيمة الأقساط"),c=>range(schedule(c))],[t("Term","المدة"),c=>schedule(c)?term(schedule(c)!.durationMonths):"—"],[t("Delivery","الاستلام"),c=>schedule(c)?schedule(c)!.deliveryDate||t("Not specified","غير محدد"):"—"],
  [t("Maintenance (separate)","الصيانة (منفصلة)"),c=>amount(schedule(c),"maintenance")],[t("Total including maintenance","الإجمالي شامل الصيانة"),c=>amount(schedule(c),"totalIncludingMaintenance")],
  ];
  return <section className="comparison-document" dir={ar?"rtl":"ltr"}>
