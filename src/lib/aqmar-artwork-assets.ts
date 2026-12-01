@@ -1,0 +1,26 @@
+/** Original AQMAR brochure crops, stored in the owner's dedicated Drive folder. */
+export const aqmarArtworkIds:Readonly<Record<string,string>>={
+  "floor-118": "1W8cz2SwQ_iWlb_xaUVI_kneK92ZzRcDS",
+  "floor-111": "168tGUdVhw24Rlk9zTPJ0V-v7N2u3CYDW",
+  "floor-106": "1MvBrc0lFWb-mgAHBYCfgJFi0gFeJ8VO7",
+  "floor-102": "1SVJ3LbPg4CIgxiXoW9D8vgl-WJQTu4EG",
+  "floor-96": "14y6ditXTzsLLvZWsYKSVROTJHl_n9qfA",
+  "floor-93": "1pyzCU_KcJoaR8yMzViFgxuiMFO6CpNAR",
+  "floor-89": "1aMynid8tOyC4MTRpzjoBlzMLmdeO03nh",
+  "floor-86": "1_kHT6KVqAW2y41J-4LujrbZA8m5uozst",
+  "floor-80": "1DnohyJ4OpQEI-zROSsoqvq20Rnn1qA34",
+  "floor-74": "10MLdjL9fJjLQ5-S1IH8B1lQHlox2y0dY",
+  "floor-72": "14LSQDr4JM4OMCoHxsASyNLRITet-73GU",
+  "floor-67": "1D5_UvPnlNVAS_tATOFsjSu3rsTpt_4S-",
+  "floor-62": "1gi2td78EZ8zZ1SzfNNcPfbkTeobUchiT",
+  "floor-61": "1DSWjOO6NynBoJUNzkJIafLFPYHXuKLnD",
+  "floor-58": "1yNeZ0hX2XntvDuVGJ9DmtSpIRVKGTwid",
+  "floor-52": "1ZwZJORp05bdZdnPDNwtwj-gZiXO_Z4Ol",
+  "floor-49": "18mnFHvfyEtbnEyUgsN0uYujM7OnN3S2Q",
+  "floor-46": "1p2pcxDW33zIi3XdYhfsbfh_MkyObaBPa",
+  "floor-41": "1ohqfxRq-qHZwoJJwtOMi673s5JXhxxJA",
+  "floor-38": "1aj4rFGr4pvR7T5dXVNEVXi1P6BfRkpwT",
+  "floor-33": "1EuTuVInTSJx5ROxa1SRKXcE77xKjt08y",
+  "floor-30": "1aLOsvmLv79uMvQL1E7eSnvLi2yxovCj8",
+  "site": "1P3WtvvBgFT_b7UKTFxMSf5Gdzz6F8G9a"
+};
