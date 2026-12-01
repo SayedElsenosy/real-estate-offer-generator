@@ -16,7 +16,7 @@ export function InventoryNotifications({projects,onNavigate,home=false}:{project
  const [filterProject,setFilterProject]=useState(""),[filterCategory,setFilterCategory]=useState(""),[onlyUnread,setOnlyUnread]=useState(false),[lastFeed,setLastFeed]=useState(0),[failedProjects,setFailedProjects]=useState<string[]>([]);
  const running=useRef(false),scope=useRef(home);scope.current=home;
  const key=JSON.stringify(projects.map(p=>p.id));
- useEffect(()=>{setSeen(readLocal<string[]>("atelier-notice-seen",[]).filter(x=>typeof x==="string"));setLoaded(true);},[]);
+ useEffect(()=>{const saved=readLocal<unknown>("atelier-notice-seen",[]);setSeen(Array.isArray(saved)?saved.filter((x):x is string=>typeof x==="string"):[]);setLoaded(true);},[]);
  useEffect(()=>{if(loaded){save("atelier-notice-seen",seen);}},[seen,loaded]);
  useEffect(()=>{
  const ac=new AbortController();
