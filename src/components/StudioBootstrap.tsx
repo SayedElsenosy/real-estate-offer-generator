@@ -159,7 +159,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
 
 /** One live inventory poll per selected project, reused across both views. */
 function WorkspaceProject({bootstrap,projectId,route,onProjectChange}:{bootstrap:Bootstrap;projectId:string;route:WorkspaceRoute;onProjectChange:(id:string)=>void}){
- const includeFloors=!["cairo-plaza","nasa","vida","kawn"].includes(projectId);
+ const includeFloors=!["cairo-plaza","nasa","vida","kawn","aqmar"].includes(projectId);
  const inventory=useLiveInventory(projectId,includeFloors);
  if(route.view==="overview"||route.view==="marketing")return <ProjectHub project={bootstrap.projects.find(p=>p.id===projectId)!} email={bootstrap.email} inventory={inventory} marketing={route.view==="marketing"}/>;
  if(route.view==="plans")return <ArchitecturalPlan email={bootstrap.email} projects={bootstrap.projects} projectId={projectId} onProjectChange={onProjectChange} inventory={inventory}/>;
