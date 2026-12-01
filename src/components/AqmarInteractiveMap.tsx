@@ -52,7 +52,7 @@ export function AqmarInteractiveMap({units}:{units:Unit[]}){
  <p className="muted">{t("Interactive hit areas are approximate sales references, not engineering boundaries.","مناطق النقر تقريبية للبيع وليست حدودًا هندسية معتمدة.")}</p>
  </div>
  <div>
- <label className="fieldlabel">{t("Building","المبنى")}<select className="field" value={String(building)} onChange={e=>selectBuilding(e.target.value==="H"?"H":Number(e.target.value))}>{aqmarSiteBuildings.map(s=><option key={s.id} value={s.id}>{s.id} — {(byBuilding.get(s.id)||[]).filter(available).length} {t("available","متاحة")}</option>)}</select></label>
+ <label className="fieldlabel">{t("Building","المبنى")}<select className="field" value={String(building)} onChange={e=>selectBuilding(e.target.value==="H"?"H":Number(e.target.value))}>{aqmarSiteBuildings.map(s=><option key={s.id} value={s.id}>{s.id}</option>)}</select></label>
  <p className="muted">{selectedType!==null?t("Architectural type ","النوع المعماري ")+selectedType:t("Architectural type not yet verified","النوع المعماري قيد المطابقة")} · {buildingRows.length} {t("live rows","وحدة من الشيت")}</p>
  {wings.length>0&&<label className="fieldlabel">{t("Wing","الجناح")}<select className="field" value={wing} onChange={e=>{setWing(e.target.value);setFloor("");setSelectedKey("");}}><option value="">{t("All wings","كل الأجنحة")}</option>{wings.map(w=><option key={w}>{w}</option>)}</select></label>}
  <label className="fieldlabel">{t("Floor","الدور")}<select className="field" value={floor} onChange={e=>{setFloor(e.target.value);setSelectedKey("");}}><option value="">{t("All floors","كل الأدوار")}</option>{floors.map(f=><option key={f}>{f}</option>)}</select></label>
