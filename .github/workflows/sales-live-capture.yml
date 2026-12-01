@@ -1,4 +1,4 @@
-name: Sales live training capture
+name: Encrypted narration transfer
 on:
   pull_request:
     branches: [cloudflare-workers-migration]
@@ -6,117 +6,16 @@ on:
 permissions:
   contents: read
 jobs:
-  capture:
+  transfer:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 3
     steps:
-      - name: Record actual sales interface
-        shell: bash
+      - name: Download encrypted narration
         run: |
-          mkdir -p /tmp/atelier-footage
-          cd /tmp/atelier-footage
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          printf '{}' > voices.json
-          npm install --no-audit --no-fund playwright
-          npx playwright install chromium --with-deps
-          cat > record.mjs <<'SCRIPT'
-          import { chromium } from 'playwright';
-          import fs from 'node:fs';
-          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-          const context=await browser.newContext({viewport:{width:1600,height:900},recordVideo:{dir:'/tmp/atelier-footage',size:{width:1600,height:900}},locale:'ar-EG',acceptDownloads:true});
-          await context.addInitScript(()=>{
-            document.addEventListener('DOMContentLoaded',()=>{
-              const pointer=document.createElement('div');pointer.id='tutorial-pointer';
-              pointer.style.cssText='position:fixed;left:0;top:0;width:34px;height:34px;transform:translate(-6px,-4px);z-index:2147483647;pointer-events:none;filter:drop-shadow(0 2px 2px #0007)';
-              pointer.innerHTML='<svg viewBox="0 0 34 34" width="34" height="34"><path d="M5 3 L5 29 L12 22 L18 32 L23 29 L17 19 L29 18 Z" fill="#ffffff" stroke="#112b20" stroke-width="2.3"/></svg>';
-              document.body.append(pointer);
-              document.addEventListener('mousemove',e=>{pointer.style.left=e.clientX+'px';pointer.style.top=e.clientY+'px';},{passive:true,capture:true});
-              document.addEventListener('mousedown',e=>{const ring=document.createElement('div');ring.style.cssText='position:fixed;left:'+e.clientX+'px;top:'+e.clientY+'px;width:18px;height:18px;border:3px solid #e2a832;border-radius:50%;transform:translate(-50%,-50%);z-index:2147483646;pointer-events:none';document.body.append(ring);ring.animate([{opacity:1,transform:'translate(-50%,-50%) scale(.6)'},{opacity:0,transform:'translate(-50%,-50%) scale(3)'}],{duration:650,fill:'forwards'}).onfinish=()=>ring.remove();},true);
-            },{once:true});
-          });
-          const page=await context.newPage();
-          let done=[], missed=[];
-          const voices=JSON.parse(fs.readFileSync('voices.json','utf8')),timeline=[];const started=Date.now();let voiceEnd=0;
-          const pause=ms=>page.waitForTimeout(ms);
-          const note=async(title,body='')=>{if(voiceEnd>Date.now())await pause(voiceEnd-Date.now());const voice=voices[title];timeline.push({title,at:(Date.now()-started)/1000,file:voice?.file||null});voiceEnd=Date.now()+(voice?.duration||0)*1000+400;await page.evaluate(([title,body])=>{
-           let el=document.querySelector('#training-caption');if(!el){el=document.createElement('div');el.id='training-caption';el.style.cssText='position:fixed;bottom:12px;left:85px;right:100px;z-index:99999;pointer-events:none;padding:12px 20px;border-radius:12px;background:rgba(8,45,37,.94);border:1px solid #7fc6ad;color:white;text-align:right;direction:rtl;font-family:Arial,sans-serif;box-shadow:0 5px 20px #0003';document.body.append(el)}
-           el.replaceChildren();const h=document.createElement('b');h.style.cssText='font-size:20px;color:#b6f0db';h.textContent=title;el.append(h);if(body){const p=document.createElement('div');p.style.cssText='font-size:15px;margin-top:4px';p.textContent=body;el.append(p)}
-          },[title,body]);};
-          let pos={x:800,y:450};
-          const move=async(x,y)=>{const p={...pos};for(let i=1;i<=20;i++){let t=i/20;t=t*t*(3-2*t);await page.mouse.move(p.x+(x-p.x)*t,p.y+(y-p.y)*t);await pause(16)}pos={x,y}};
-          const wheel=async(delta)=>{for(let i=0;i<16;i++){await page.mouse.wheel(0,delta/16);await pause(35)}};
-          const click=async loc=>{const l=loc.first();await l.waitFor({state:'visible',timeout:12000});await l.scrollIntoViewIfNeeded();const b=await l.boundingBox();if(b){await move(b.x+b.width/2,b.y+b.height/2);await pause(250)}await l.click({timeout:6000});await pause(650)};
-          const scene=async(name,fn)=>{try{await fn();done.push(name);console.log('RECORDED '+name)}catch(e){missed.push(name);console.log('SKIPPED '+name+' '+String(e).slice(0,180))}};
-          const tab=(name)=>page.locator('.workspace-section-tabs a').filter({hasText:name});
-          const nav=key=>page.locator('.sidebar a[data-nav-key="'+key+'"]');
-          const btn=txt=>page.getByRole('button',{name:txt,exact:false});
-          const visible=css=>page.locator(css+':visible');
-          const scroll=async(loc)=>{await loc.first().waitFor({state:'visible',timeout:12000});await loc.first().evaluate(e=>e.scrollIntoView({behavior:'smooth',block:'center'}));await pause(900)};
-          const type=async(loc,value)=>{await click(loc);await loc.first().fill('');await loc.first().pressSequentially(value,{delay:90});await pause(400)};
-          const choose=async(loc,index)=>{await click(loc);await loc.first().selectOption({index});await pause(750)};
-          const root='https://real-estate-offer-generator.sayedelsenosy65.workers.dev/';
-          try{
-          await page.goto(root,{waitUntil:'domcontentloaded',timeout:45000});await page.locator('.workspace-shell').waitFor({timeout:45000});
-          await note('Offer Atelier | دليل فريق المبيعات','تصوير حي من السيستم • اختار مشروعك وابدأ من نفس مساحة العمل');await pause(1900);
-          await scene('Projects',async()=>{await note('١ | كل المشاريع','اختار المشروع واضغط على تفاصيله أو الأوفرات أو المخطط أو المكتبة');await scroll(page.locator('.project-tile').first());await pause(1600);await click(page.locator('a[href*="projectId=cairo-plaza"][href*="view=overview"]'));await page.locator('.workspace-section-tabs').waitFor();await note('٢ | نظرة عامة والمخزون المباشر','الإتاحات والمساحات والأسعار وأنظمة السداد تتحدث من المصدر المباشر');await pause(1600);await wheel(460);await pause(1500);});
-          await scene('Interactive floorplans',async()=>{await click(tab(/المخطط التفاعلي|Interactive plans/));await note('٣ | المخطط التفاعلي','اختار الدور وشوف الوحدات على المخطط وألوان الإتاحة');await pause(1600);let sel=visible('.workspace-project select');if(await sel.count()>1){let options=await sel.nth(1).locator('option').allTextContents();if(options.length>1)await sel.nth(1).selectOption({index:1});await pause(2500)}await wheel(450);await pause(4000)});
-          await scene('Offer studio',async()=>{await click(tab(/الأوفرات|Offers/));await note('٤ | الأوفرات','ابحث بالكود أو الدور أو النوع أو المساحة أو السعر');await visible('.workspace-project button.unit:not([disabled])').first().waitFor({timeout:30000});const sample=visible('.workspace-project button.unit:not([disabled])').first();const code=await sample.locator('b').first().innerText();const search=visible('.workspace-project input[type=text]');const searchField=visible('.workspace-project input[placeholder]').first();await type(searchField,code);await scroll(sample);await click(sample);await note('٥ | الوحدة وأنظمة السداد','حدد الوحدة المتاحة واختار نظام السداد المناسب');await pause(2000);const checks=visible('.workspace-project input[type=checkbox]:not([disabled])');if(await checks.count()){await scroll(checks);if(!(await checks.first().isChecked()))await click(checks.first());if(await checks.count()>1&&!(await checks.nth(1).isChecked()))await click(checks.nth(1));await pause(2000)}await note('٦ | مراجعة الأقساط والأوفر','راجع المقدم والأقساط والصيانة واختر لغة ملف PDF');await scroll(visible('.workspace-project button.btn.gold'));await pause(1600);const fav=btn(/إضافة للمفضلة والمقارنة|Save to favorites/);if(await fav.count())await click(fav);const add=btn(/إضافة للمقارنة الاحترافية|Add to professional comparison/);if(await add.count()>=2){await click(add.nth(0));await click(add.nth(0));}await scroll(visible('.workspace-project button.btn.gold'));});
-          await scene('Interactive offer',async()=>{await click(btn(/إنشاء أوفر تفاعلي|Create interactive offer/));await note('٧ | الأوفر الإلكتروني','أنشئ رابط خاص بالوحدة وأنظمة السداد المختارة وشاركه مع العميل');await pause(4500);const gen=btn(/إنشاء الرابط|Generate link/);if(await gen.count()){await click(gen);const preview=page.locator('a[href*="preview=1"]:visible');await preview.first().waitFor({timeout:15000});await page.evaluate(()=>{for(const el of document.querySelectorAll('.customer-link-box input[readonly]'))el.style.filter='blur(12px)'});await note('معاينة الأوفر','راجع شكل الأوفر قبل إرساله؛ لا يتم إرسال أي رسالة أثناء الشرح');await pause(1600);await pause(1500)}});
-          await scene('Favorites',async()=>{await click(page.locator('.workspace-toolbar-actions .atelier-favorites button.atelier-bell'));await note('٨ | المفضلة والمقارنة','احفظ الوحدات المهمة للرجوع إليها ومراجعة أسعارها وإتاحتها');await pause(1600);await click(page.locator('.atelier-favorite-window header button'));});
-          await scene('Library',async()=>{await click(tab(/المكتبة التسويقية|Marketing library/));await note('٩ | المكتبة التسويقية','استعرض الصور والفيديوهات والبروشورات الأصلية؛ التنزيل والمشاركة من نفس القسم');await pause(2400);await wheel(430);await pause(3500)});
-          await scene('Marketing studio',async()=>{await wheel(-1200);await click(page.getByRole('link',{name:/إنشاء محتوى تسويقي|Create marketing content/}));await note('١٠ | استوديو المحتوى','جهز رسالة واتساب أو بوست فيسبوك أو رسالة بروكرز من بيانات المشروع');await pause(3000);await click(btn(/تجهيز المحتوى التسويقي|Generate verified content/));await pause(4500);await scroll(visible('textarea'));await note('راجع النص قبل المشاركة','يمكن تعديل الرسالة أو إنشاء تصميم باستخدام صورة المشروع الأصلية');await pause(4000)});
-          await scene('Budget search',async()=>{await click(nav('search'));await note('١١ | البحث بالميزانية','حدد المشروع والنشاط والمقدم والحد الأقصى للقسط والمدة');await pause(1500);const down=page.locator('label.fieldlabel').filter({hasText:/المقدم|Down payment/}).locator('input[type=number]').first();if(await down.count())await type(down,'1500000');await wheel(350);await pause(1000);await click(btn(/بحث في المخزون المباشر|Search live inventory/));await page.locator('.dashboard-section h2').filter({hasText:/نتيجة وحدة|unit \/ plan matches/}).first().waitFor({timeout:30000});await scroll(page.locator('.dashboard-section h2').filter({hasText:/نتيجة وحدة|unit \/ plan matches/}));await note('نتائج البحث الفعلية','قارن النتائج وافتح الوحدة المطلوبة لتجهيز الأوفر');await pause(3500)});
-          await scene('Rafiq',async()=>{await click(page.locator('.floating-ai-launcher'));await note('١٢ | رفيق • المساعد الذكي','اكتب احتياج العميل أو استخدم الميكروفون؛ رفيق يقترح وحدات وأنظمة سداد مناسبة');await pause(1500);const input=page.locator('.floating-ai-composer textarea');await type(input,'عايز محل أرضي بمقدم مناسب');await pause(1500);await input.press('Enter');await pause(7500);await click(page.locator('.floating-ai-actions button').last());});
-          await scene('Comparison',async()=>{await click(nav('home'));await click(page.getByRole('link',{name:/المقارنة الاحترافية|Professional comparison/}));await note('١٣ | المقارنة الاحترافية','ضيف لحد ٣ اختيارات من الأوفرات أو رفيق واعمل مقارنة مباشرة للعميل');const generate=btn(/إنشاء المقارنة المباشرة|Create live comparison/);if(await generate.count()&&await generate.first().isEnabled()){await click(generate);await pause(2500);await wheel(500)}await pause(2000)});
-          await scene('Notifications',async()=>{await click(page.locator('.workspace-toolbar-actions .atelier-notifications button.atelier-bell'));await note('١٤ | الإشعارات','تابع تغييرات الأسعار والإتاحات والوحدات اللي رجعت للمخزون');await pause(4500);await page.locator('.atelier-notice-window header button').click().catch(()=>{});});
-          await click(nav('home')).catch(()=>{});await note('Offer Atelier','كل أدوات المبيعات في مكان واحد • راجع الإتاحة قبل إصدار أي عرض');await pause(4500);
-          }finally{if(voiceEnd>Date.now())await pause(voiceEnd-Date.now());fs.writeFileSync('timeline.json',JSON.stringify(timeline));const video=page.video();await context.close();await browser.close();if(video){const p=await video.path();fs.copyFileSync(p,'/tmp/atelier-footage/recording.webm')}console.log('RESULT '+JSON.stringify({done,missed}));fs.writeFileSync('/tmp/atelier-footage/report.json',JSON.stringify({done,missed},null,2));}
-          
-          SCRIPT
-          node record.mjs
-          cat > mix.py <<'PYMIX'
-          import json, subprocess, pathlib
-          p=pathlib.Path("timeline.json")
-          events=json.loads(p.read_text())
-          audio=[(e["file"],max(0,round(e["at"]*1000))) for e in events if e.get("file")]
-          args=["ffmpeg","-hide_banner","-loglevel","error","-y","-i","recording.webm"]
-          for f,t in audio: args+=["-i",f]
-          if audio:
-              filters=";".join(f"[{i+1}:a]aresample=48000,adelay={t}:all=1[a{i}]" for i,(f,t) in enumerate(audio))
-              filters+=";"+"".join(f"[a{i}]" for i in range(len(audio)))+f"amix=inputs={len(audio)}:normalize=0,apad[a]"
-              args+=["-filter_complex",filters,"-map","0:v","-map","[a]","-c:a","aac","-b:a","128k","-shortest"]
-          args+=["-c:v","libx264","-preset","veryfast","-crf","23","-movflags","+faststart","Offer_Atelier_Live_Sales.mp4"]
-          subprocess.run(args,check=True)
-          print("NARRATED_SCENES",len(audio),"/",len(events))
-          report=json.loads(pathlib.Path("report.json").read_text())
-          report.update({"voice":"none; alternate narration added after capture","narratedScenes":len(audio),"captionScenes":len(events)})
-          pathlib.Path("report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
-          PYMIX
-          python mix.py
-          ffprobe -v error -show_entries format=duration,size -of json Offer_Atelier_Live_Sales.mp4
-          cat > public.pem <<'KEY'
-          -----BEGIN PUBLIC KEY-----
-          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3GnJXI7idB5j85fHsNTR
-          b1sctX+GBSN5P4zuss/7ufgDJDzt+VFMsXU6QEP3H6/+JmtHj7YzbvZiXpObULSw
-          RBEcLgq5+H/wt+AWWlTl0zS8D6xnbCaTPgp5fWByf0fO3d1M6xDh/MJpKI9+IAbG
-          Jgc1Klukj9CPejTee+aoJpWKdjBoDgMxCsVVZ9PKvcWtpn8Yph2rDaGZbw+l3gFQ
-          ILb1Z8zI0bVmPgLC7lUO08RWYMJPVPIa6KH3MweiBp6MgZa8XWpVcWZqH/BQbQqF
-          uTxwUegHvjM3Vx3718IrcwvyAbl/T6QkwVMPX7wsrA3Z4Yzdvf4V9HoXEk1N6/en
-          CwIDAQAB
-          -----END PUBLIC KEY-----
-          KEY
-          export PASSWORD=$(openssl rand -hex 16)
-          echo "::add-mask::$PASSWORD"
-          printf '%s' "$PASSWORD" | openssl pkeyutl -encrypt -pubin -inkey public.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0 > wrapped.txt
-          echo "WRAPPED_PASSWORD=$(cat wrapped.txt)"
-          tar -czf Sales_Live.tar.gz Offer_Atelier_Live_Sales.mp4 report.json timeline.json
-          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASSWORD -in Sales_Live.tar.gz -out Sales_Live_Private.enc
-          rm -f recording.webm Offer_Atelier_Live_Sales.mp4 Sales_Live.tar.gz
+          curl --fail --silent --show-error --retry 2 --max-time 50 'https://atelier-audio-transfer-temp.sayedelsenosy65.workers.dev/capture-encrypted' -o /tmp/narration.enc
+          test $(wc -c </tmp/narration.enc) -gt 10000
       - uses: actions/upload-artifact@v4
         with:
-          name: Offer-Atelier-interactive-capture-private
-          path: |
-            /tmp/atelier-footage/Sales_Live_Private.enc
-            /tmp/atelier-footage/wrapped.txt
-          retention-days: 7
+          name: encrypted-narration
+          path: /tmp/narration.enc
+          retention-days: 1
