@@ -20,7 +20,7 @@ export async function dispatchPushBatch(){
  for(const r of rows){
  try{
  const notices=await db.query("SELECT project_id,unit_code,floor FROM atelier_notifications WHERE id>$1::bigint AND id<=$2::bigint AND created_at>now()-interval '24 hours' ORDER BY id DESC LIMIT 500",[r.last_notice_id,upto]) as {project_id:string;unit_code:string;floor:string}[];
- const match=notices.some(n=>!r.follows.length||r.follows.some(f=>f.project===n.project_id&&(!f.unit||unitKey(f.unit)===unitKey(n.unit_code)&&(!f.floor||f.floor===n.floor))));
+ const match=notices.some(n=>!r.follows.length||r.follows.some(f=>f.project===n.project_id&&(!f.unit||unitKey(f.unit)===unitKey(n.unit_code))&&(!f.floor||f.floor===n.floor)));
  if(match){
  const message=JSON.stringify({title:"Offer Atelier",body:r.language==="ar"?"فيه تحديثات جديدة في المخزون. افتح السيستم لمراجعتها.":"New inventory updates. Open the workspace to review.",url:"/studio",tag:"atelier-inventory"});
  const status=await sendPush(r.endpoint,r.p256dh,r.auth_key,message);
