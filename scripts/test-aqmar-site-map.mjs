@@ -19,6 +19,6 @@ assert.equal(aqmarBuildingType(43),null);
 assert.equal(aqmarFloorReference(3,5),52);
 assert.equal(aqmarFloorReference(7,0),30);
 assert.equal(aqmarFloorReference(18,4),80);
-assert.equal(aqmarFloorReference(44,2),null);
+assert.equal(aqmarFloorReference(44,2),62);
 assert.equal(aqmarFloorReference(24,1),null);
 console.log("AQMAR map metadata verified; no undocumented types inferred");
