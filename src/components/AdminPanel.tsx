@@ -45,6 +45,7 @@ export default function AdminPanel({ email, projects, logout }: { email: string;
   const { tr,language } = useLanguage();
   const ar=language==="ar";
   const [section,setSection]=useState<AdminSection>("overview");
+  const [notificationUnread,setNotificationUnread]=useState(0);
   const [visited,setVisited]=useState<AdminSection[]>(["overview"]);
   useEffect(()=>{const sync=()=>{const s=location.hash.slice(1) as AdminSection;if(adminSections.some(x=>x.id===s)){setSection(s);setVisited(v=>v.includes(s)?v:[...v,s]);}else{setSection("overview");setVisited(v=>v.includes("overview")?v:[...v,"overview"]);}};sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
   const [items, setItems] = useState(projects);
@@ -147,9 +148,9 @@ export default function AdminPanel({ email, projects, logout }: { email: string;
       setNotice(tr("Interactive floor map saved. Reload this page to see the new floor configuration."));setFloor(blankFloor);
     }catch(e){setNotice(e instanceof Error?tr(e.message):tr("SVG save failed"))}finally{setBusy(false)}
   }
-  return <AdminFrame email={email} section={section} onSection={go} busy={busy} logout={logout}>
+  return <AdminFrame email={email} section={section} onSection={go} busy={busy} logout={logout} notificationUnread={notificationUnread}>
     <FloatingAssistant activeProject={id} projectNames={items} admin/>
-    <InventoryNotifications projects={items} embedded={section==="notifications"}/>
+    <div hidden={section!=="notifications"}><InventoryNotifications projects={items} embedded onUnreadChange={setNotificationUnread}/></div>
     {visited.includes("overview")&&<div hidden={section!=="overview"}><AdminOverview projects={items} onSection={go} onProject={openProject}/></div>}
     {visited.includes("analytics")&&<div hidden={section!=="analytics"}><UsageAnalytics expanded/></div>}
     {visited.includes("marketing")&&<div hidden={section!=="marketing"}><MarketingAdmin projects={items} expanded/></div>}
