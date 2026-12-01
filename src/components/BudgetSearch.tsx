@@ -1,6 +1,5 @@
 "use client";
 import {useState,useRef,useEffect} from "react";
-import {Sidebar} from "@/components/Sidebar";
 import {useLanguage} from "@/components/LanguageProvider";
 import {blankCriteria,budgetCriteria,aiIntent,type BudgetCriteria} from "@/lib/budget-criteria";
 import type {BudgetProject,BudgetMatch} from "@/lib/budget-search";
@@ -36,7 +35,7 @@ export function BudgetSearch({projects,email,activeProject=""}:{projects:BudgetP
  }catch(e){if(!ac.signal.aborted)setError(e instanceof Error?e.message:"Search failed");}finally{if(!ac.signal.aborted){setBusy(false);setProgress("");}}
  }
  const visible=result?.rows.slice((page-1)*12,page*12)||[];
- return <div className="shell"><Sidebar active="search" email={email} projectId={activeProject} shared={email==="Private link access"}/><main className="main project-dashboard">
+ return <main className="main project-dashboard">
  <section className="dashboard-hero"><div className="hero-content"><div className="eyebrow">OFFER ATELIER AI</div><h1>{t("Find the right property","اعثر على الوحدة المناسبة")}</h1><p>{t("Match live inventory and actual payment schedules to your client's budget.","رشح من المخزون المباشر حسب ميزانية العميل وأنظمة السداد الفعلية.")}</p></div></section>
  <section className="panel budget-ai"><h2>{t("AI sales assistant","مساعد المبيعات الذكي")}</h2><p className="muted">{t("Describe the requirement without names, phone numbers or personal details. AI converts it into filters for your review.","اكتب احتياج العميل بدون أسماء أو أرقام شخصية. المساعد يحوله لشروط بحث تراجعها بنفسك.")}</p><textarea className="field" rows={3} maxLength={1000} disabled={busy||aiBusy} value={text} onChange={e=>setText(e.target.value)} placeholder={t("A clinic with 400,000 down and the longest term…","عايز عيادة بمقدم 400 ألف وأطول مدة سداد…")}/><button type="button" className="btn" disabled={!text.trim()||aiBusy||busy} onClick={()=>void interpret()}>{aiBusy?t("Interpreting…","جاري فهم الطلب…"):t("Understand request","فهم طلب العميل")}</button>
  {review&&<p role="status" className="notice">{t("Review the populated filters below before searching.","راجع شروط البحث اللي اتحددت تحت قبل ما تبدأ البحث.")} {clarification}</p>}</section>
@@ -62,5 +61,5 @@ export function BudgetSearch({projects,email,activeProject=""}:{projects:BudgetP
  {r.equivalent&&<p className="notice">{t("Equivalent budget: ","ميزانية ادخار مكافئة: ")}{money(r.budgetPayment)} {result.criteria.frequency==="monthly"?t("per month","شهريًا"):t("per quarter","ربع سنوي")} — {t("actual payment dates differ.","مواعيد الدفع الفعلية مختلفة.")}</p>}
  <a className="btn" href={"/studio?"+new URLSearchParams({projectId:r.projectId,unitCode:r.code,unitFloor:r.floor,planId:r.planId})}>{t("Open unit and prepare offer","فتح الوحدة وتجهيز الأوفر")}</a><small className="muted">{t("Availability and price rechecked when issuing the offer.","الإتاحة والسعر يتم التحقق منهما مجددًا عند إصدار الأوفر.")}</small></article>)}</div>
  {result.rows.length>12&&<div className="marketing-pagination"><button className="btn soft" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>{t("Previous","السابق")}</button><span>{page} / {Math.ceil(result.rows.length/12)}</span><button className="btn soft" disabled={page*12>=result.rows.length} onClick={()=>setPage(p=>p+1)}>{t("Next","التالي")}</button></div>}</>}
- </main></div>;
+ </main>;
 }
