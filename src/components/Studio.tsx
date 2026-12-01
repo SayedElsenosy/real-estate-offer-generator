@@ -29,7 +29,7 @@ function nicePrice(value: string) {
   return Number.isFinite(x) && x > 0 ? x.toLocaleString("en-EG") + " EGP" : value || "—";
 }
 export default function Studio({ projects, email, initialProjectId, onProjectChange, inventory, requestedUnitCode="", requestedUnitFloor="", requestedPlanId="" }: { projects: Project[]; email: string; initialProjectId: string; onProjectChange:(id:string)=>void; inventory:ReturnType<typeof useLiveInventory>; requestedUnitCode?:string;requestedUnitFloor?:string;requestedPlanId?:string }) {
-  const { tr } = useLanguage();
+  const { tr, language } = useLanguage();
   const projectId=initialProjectId;
   const setProjectId=onProjectChange;
   const {units,loading,refreshing,error,refresh,lastReadAt} = inventory;
@@ -246,7 +246,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
               onChange={event => toggle(plan.id, event.target.checked)} />
             <span><b style={{fontSize:13}}>{plan.name}</b><small style={{display:"block",fontSize:11,marginTop:6,color:"#8390a2"}}>{plan.downPaymentPct}% {tr("Down payment %")}{Number(plan.secondDownPaymentPct)>0?" + "+plan.secondDownPaymentPct+"% "+tr("Second down payment %"):""}{Number(plan.discountPct)>0?" · "+plan.discountPct+"% "+tr("Plan discount %"):""} · {plan.months} {tr("months")} · {tr(plan.installmentIntervalMonths===3?"Quarterly installments":"Monthly payments")} · {plan.maintenancePct}% {tr("Maintenance %")}{plan.deliveryMonths ? " · "+tr("Delivery after")+" "+plan.deliveryMonths+" "+tr("months") : ""}{plan.deliveryCollectionEnabled ? " · "+plan.deliveryCollectionPct+"% "+tr("Paid by delivery") : ""}</small></span>
           </label>)}
-          {unit&&isAvailable(unit.status)&&!loading&&!error&&selectedPlans.length>0&&<div className="stack" style={{marginTop:12}}>{selectedPlans.map(p=><div key={p.id}><small>{p.name}</small><ComparisonAddButton item={{projectId,unitCode:unit.code,unitFloor:unit.floor,planId:p.id}}/></div>)}<a className="btn soft" href="/studio?view=compare">{tr("المقارنة الاحترافية")}</a></div>}
+          {unit&&isAvailable(unit.status)&&!loading&&!error&&selectedPlans.length>0&&<div className="stack" style={{marginTop:12}}>{selectedPlans.map(p=><div key={p.id}><small>{p.name}</small><ComparisonAddButton item={{projectId,unitCode:unit.code,unitFloor:unit.floor,planId:p.id}}/></div>)}<a className="btn soft" href="/studio?view=compare">{language==="ar"?"المقارنة الاحترافية":"Professional comparison"}</a></div>}
           {!eligiblePlans.length && <div className="notice">{tr("No plans yet. An administrator can add a plan (such as 10% down / 80 months) in Workspace Settings.")}</div>}
           {unit&&isAvailable(unit.status)&&!error&&!loading&&<NegotiationCalculator key={projectId+"|"+unit.code+"|"+unit.floor} projectId={projectId} unit={unit} plans={eligiblePlans} onChoose={id=>setChosenPlans([id])}/>}
           {unit && selectedPlans.length>0 && <div style={{marginTop:18}}>
