@@ -13,13 +13,15 @@ type Message={id:number;role:"user"|"assistant";content:string;criteria?:BudgetC
 const hasFilter=(c:BudgetCriteria)=>!!(c.projectIds.length||c.category!=="all"||c.floor||c.maxDown!==null||c.maxPayment!==null||c.maxPrice!==null||c.minArea!==null||c.maxArea!==null||c.minYears!==null||c.sort==="longest");
 export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,admin=false}:{activeProject?:string;projectNames?:{id:string;name:string}[];onNavigate?:(href:string)=>void;admin?:boolean}){
  const {language}=useLanguage(),ar=language==="ar",t=(en:string,a:string)=>ar?a:en;
- const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[criteria,setCriteria]=useState<BudgetCriteria|null>(null),[expanded,setExpanded]=useState<number[]>([]);
+ const [open,setOpen]=useState(false),[showGreeting,setShowGreeting]=useState(true),[messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[criteria,setCriteria]=useState<BudgetCriteria|null>(null),[expanded,setExpanded]=useState<number[]>([]);
  const searched=useRef(false),lastFact=useRef(""),pendingFact=useRef<FactKind|null>(null);
  const request=useRef<AbortController|null>(null),seq=useRef(0),end=useRef<HTMLDivElement>(null),input=useRef<HTMLTextAreaElement>(null),launcher=useRef<HTMLButtonElement>(null);
  const add=(m:Omit<Message,"id">)=>setMessages(old=>[...old,{...m,id:++seq.current}].slice(-40));
  const nf=new Intl.NumberFormat(ar?"ar-EG":"en-EG",{maximumFractionDigits:2});
  const money=(v:string|number)=>nf.format(Number(v))+t(" EGP"," جنيه");
  useEffect(()=>()=>request.current?.abort(),[]);
+ useEffect(()=>{const timer=window.setTimeout(()=>setShowGreeting(false),10000);return()=>window.clearTimeout(timer);},[]);
+ useEffect(()=>{if(open)setShowGreeting(false);},[open]);
  useEffect(()=>{if(open)end.current?.scrollIntoView({block:"nearest"});},[messages,open,progress]);
  useEffect(()=>{if(!open)return;input.current?.focus({preventScroll:true});const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);launcher.current?.focus();}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key);},[open]);
  function clear(){searched.current=false;lastFact.current="";pendingFact.current=null;request.current?.abort();request.current=null;setMessages([]);setCriteria(null);setDraft("");setBusy(false);setProgress("");setExpanded([]);}
@@ -101,7 +103,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
 
  function offer(r:BudgetMatch){go("/studio?"+new URLSearchParams({projectId:r.projectId,unitCode:r.code,unitFloor:r.floor,planId:r.planId}));}
  return <div className={"floating-ai"+(admin?" floating-ai-admin":"")}>
- {!open&&<button type="button" className="rafiq-greeting" onClick={()=>setOpen(true)} aria-label={t("Chat with Rafiq","اتكلم مع رفيق")}>{t("I'm Rafiq, your smart assistant. Here for you anytime.","أنا رفيق، المساعد الذكي بتاعك، في خدمتك في أي وقت")}</button>}
+ {!open&&showGreeting&&<button type="button" className="rafiq-greeting" onClick={()=>setOpen(true)} aria-label={t("Chat with Rafiq","اتكلم مع رفيق")}>{t("I'm Rafiq, your smart assistant. Here for you anytime.","أنا رفيق، المساعد الذكي بتاعك، في خدمتك في أي وقت")}</button>}
  <button ref={launcher} className="floating-ai-launcher" type="button" aria-label={t("Open AI sales chat","فتح شات المساعد الذكي")} aria-expanded={open} aria-controls="atelier-ai-chat" onClick={()=>setOpen(v=>!v)} title={t("AI sales assistant","مساعد المبيعات الذكي")}>
  {open?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M6 9l6 6 6-6"/></svg>:<img className="rafiq-avatar-image" src="/rafiq-avatar.svg" alt=""/>}
  <span className="floating-ai-dot" aria-hidden="true"/></button>
