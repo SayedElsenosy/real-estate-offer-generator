@@ -10,6 +10,7 @@ export const adminSections=[
  {id:"payment",ar:"أنظمة السداد",en:"Payment plans",descAr:"إدارة الخطط والخصومات والأقساط",descEn:"Manage approved financial terms",icon:"wallet"},
  {id:"floorplans",ar:"المخططات الهندسية",en:"Floor plans",descAr:"إدارة ومراجعة المخططات",descEn:"Manage and review plans",icon:"map"},
  {id:"marketing",ar:"المكتبة التسويقية",en:"Marketing library",descAr:"إدارة الملفات الأصلية",descEn:"Manage original materials",icon:"image"},
+ {id:"notifications",ar:"مركز الإشعارات",en:"Notifications",descAr:"تغييرات الأسعار والإتاحة والمتابعات",descEn:"Price changes, availability and follows",icon:"bell"},
  {id:"analytics",ar:"التحليلات والتفاعل",en:"Analytics & engagement",descAr:"الاستخدام وتفاعل الأوفرات",descEn:"Usage and offer engagement",icon:"chart"},
  {id:"access",ar:"الدخول والصلاحيات",en:"Access & security",descAr:"رابط الدخول وقواعد الحماية",descEn:"Private access and security",icon:"shield"}
 ] as const;
