@@ -14,6 +14,7 @@ import { getKawnOfferLocation } from "@/lib/kawn-offer-location";
 import { getNasaOfferLocation } from "@/lib/nasa-offer-location";
 import { getVidaOfferArtwork } from "@/lib/vida-offer-assets";
 import { vidaOfferDetails } from "@/lib/vida-offer-details";
+import {getAqmarPdfDrawing} from "@/lib/aqmar-offer-drawing";
 import { getVidaPdfDrawing } from "@/lib/vida-brochure-download";
 import { getCairoPremiumArtwork } from "@/lib/cairo-premium-assets";
 import { dynamicUnitShapes,partitionKey } from "@/lib/dynamic-unit-geometry";
@@ -88,6 +89,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const vidaArtwork=projectId==="vida"?await getVidaOfferArtwork(user.id):null;
     const vidaDetails=projectId==="vida"?vidaOfferDetails(unit):null;
     const vidaDrawing = projectId==="vida" ? await getVidaPdfDrawing(user.id,unit) : null;
+    const aqmarDrawing=projectId==="aqmar"?await getAqmarPdfDrawing(user.id,unit):null;
     const cairoPremium=projectId===CAIRO_PLAZA_PROJECT_ID;
     const cairoArtwork=cairoPremium?await getCairoPremiumArtwork(user.id):null;
     // Workers-safe PDF engine. The former renderer relied on a Node URL/file
@@ -98,7 +100,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const common = {
       company: project.companyName, logoUrl: trustedLogo(project.logoUrl),
       project: project.name, unit: offerUnit, issuedAt, floor: geometry, location, nasaLocation, kawnLocation, vidaDrawing,
-      vidaArtwork,vidaDetails,kawnArtwork,cairoPremium,cairoArtwork,schedules
+      vidaArtwork,vidaDetails,kawnArtwork,aqmarDrawing,cairoPremium,cairoArtwork,schedules
     };
     // The studio renders its PDF locally. Prices, availability and financial
     // schedules still come exclusively from the authenticated server checks.

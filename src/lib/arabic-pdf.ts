@@ -8,6 +8,7 @@ import cairoBold from "@fontsource/cairo/files/cairo-arabic-700-normal.woff?inli
 import Decimal from "decimal.js";
 import { formatOfferMoney } from "@/lib/offer-money";
 import { cairoLocation,drawNasaPdfLocation,drawKawnPdfLocation, embeddedLogo, type Props } from "@/lib/workers-pdf";
+import {drawAqmarMaster} from "@/lib/aqmar-pdf-image";
 import { drawOriginalVidaImage,drawOriginalVidaSiteWithMarker } from "@/lib/vida-pdf-image";
 import { addCairoPremiumPrelude, addCairoPremiumPageNumbers } from "@/lib/cairo-premium-pdf";
 import { addCairoPremiumDetailPages } from "@/lib/cairo-premium-pages";
@@ -98,7 +99,7 @@ function payRow(page:PDFPage,i:number,
   en(page,amount(payment.amount),LEFT+13,y-2,f.latinBold,10.5,ink);
 }
 export async function createArabicOfferPdf({
-  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules
+  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,aqmarDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules
 }:Props):Promise<Uint8Array>{
   const pdf=await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -162,6 +163,8 @@ export async function createArabicOfferPdf({
   if(location)cairoLocation(planPage,location);
   else if(nasaLocation) await drawNasaPdfLocation(pdf,planPage,nasaLocation);
   else if(kawnLocation) await drawKawnPdfLocation(pdf,planPage,kawnLocation);
+  else if(aqmarDrawing?.planImage) await drawOriginalVidaImage(pdf,planPage,aqmarDrawing.planImage,{x:LEFT+10,y:337,width:RIGHT-LEFT-20,height:306});
+  else if(aqmarDrawing?.floorImage) await drawOriginalVidaImage(pdf,planPage,aqmarDrawing.floorImage,{x:LEFT+10,y:337,width:RIGHT-LEFT-20,height:306});
   else if(vidaDrawing?.status==="matched"&&vidaDrawing.planImage)
     await drawOriginalVidaImage(pdf,planPage,vidaDrawing.planImage,{x:LEFT+10,y:337,width:RIGHT-LEFT-20,height:306});
   else if(floor?.backgroundData?.startsWith("data:image/")){
@@ -177,15 +180,23 @@ export async function createArabicOfferPdf({
       }
     }catch{ar(planPage,"تعذرت معاينة المخطط",RIGHT-20,485,f.arabic,13);}
   }else ar(planPage,"مخطط الوحدة غير متوفر",RIGHT-20,485,f.arabic,13);
-  ar(planPage,"الوحدة المحددة على المخطط",RIGHT,287,f.arabicBold,13);
+  ar(planPage,aqmarDrawing?"مرجع الوحدة المعماري":"الوحدة المحددة على المخطط",RIGHT,287,f.arabicBold,13);
   en(planPage,unit.code,LEFT,287,f.latinBold,11);
-  ar(planPage,kawnLocation ? (kawnLocation.outline ? "حدود بيعية تقريبية وليست قياسات هندسية" : "مخطط الدور مرجعي ولم يتم تأكيد موقع الوحدة") : nasaLocation
+  ar(planPage,aqmarDrawing?(aqmarDrawing.planImage?"نموذج الوحدة من البروشور وقد يشمل وحدات متماثلة":"مرجع للدور فقط ولم يتم تأكيد رسمة الوحدة"):kawnLocation ? (kawnLocation.outline ? "حدود بيعية تقريبية وليست قياسات هندسية" : "مخطط الدور مرجعي ولم يتم تأكيد موقع الوحدة") : nasaLocation
     ?"حدود وحدة ناسا تقريبية من صور PDF وتحتاج مراجعة هندسية"
     :location?.reviewed
     ?"حدود الوحدة المعروضة قيد الاعتماد الهندسي النهائي"
     :"المخطط لتحديد الموقع ولا يعتمد عليه في حساب المساحة",
     RIGHT,263,f.arabic,10,gray);
 
+  if(aqmarDrawing?.masterImage){
+    const master=pdf.addPage([W,H]);
+    heading(master,company,"موقع المبنى في المشروع","أقمار",logo,f);
+    await drawAqmarMaster(pdf,master,aqmarDrawing.masterImage,aqmarDrawing.building,{x:LEFT+8,y:238,width:RIGHT-LEFT-16,height:444});
+    ar(master,"مبنى رقم "+aqmarDrawing.building,RIGHT,194,f.arabicBold,11,ink);
+    en(master,unit.code,LEFT,194,f.latinBold,11);
+    ar(master,"الدائرة البرتقالية تشير إلى المبنى على المخطط الأصلي",RIGHT,164,f.arabic,9,gray);
+  }
   if(vidaDrawing?.status==="matched"&&vidaDrawing.masterImage){
     const master=pdf.addPage([W,H]);
     heading(master,company,"موقع المبنى في المشروع","فيدا - المرحلة "+vidaDrawing.phase,logo,f);
