@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
 import type {LibraryItem} from "@/lib/marketing-library";
-export function MarketingAdmin({projects}:{projects:{id:string;name:string}[]}){
+export function MarketingAdmin({projects,expanded=false}:{projects:{id:string;name:string}[];expanded?:boolean}){
  const {language}=useLanguage(),t=(en:string,ar:string)=>language==="ar"?ar:en;
  const options=[...projects,{id:"panorama",name:"PANORAMA"},{id:"company",name:"ELAF DEVELOPMENTS"}];
  const [id,setId]=useState(projects[0]?.id||"vida"),[items,setItems]=useState<LibraryItem[]>([]),[query,setQuery]=useState(""),[url,setUrl]=useState(""),[title,setTitle]=useState(""),[folder,setFolder]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[page,setPage]=useState(1),[status,setStatus]=useState("all"),[reload,setReload]=useState(0);
@@ -17,7 +17,7 @@ export function MarketingAdmin({projects}:{projects:{id:string;name:string}[]}){
  try{const r=await fetch("/api/admin/marketing",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify({projectId:id,...body})});const b=await r.json();if(!r.ok)throw Error(b.error);setItems(b.assets);setPage(1);setMessage(t("Library updated","تم تحديث المكتبة"));if(method==="POST"){setUrl("");setTitle("");setFolder("");}}
  catch(e){setMessage(e instanceof Error?e.message:"Error");}finally{setBusy(false);}
  }
- return <details className="panel" style={{marginBottom:20}}><summary style={{cursor:"pointer",fontWeight:700}}>{t("Marketing library manager","إدارة المكتبة التسويقية")}</summary>
+ return <details open={expanded||undefined} className="panel" style={{marginBottom:20}}><summary style={{cursor:"pointer",fontWeight:700}}>{t("Marketing library manager","إدارة المكتبة التسويقية")}</summary>
  <p className="muted">{t("Add original Drive files, remove them from the library or restore them. Original files and Drive permissions are never changed.","أضف ملفات Drive الأصلية أو احذفها من المكتبة أو استرجعها. لا يتم حذف الملفات الأصلية أو تغيير صلاحياتها.")}</p>
  <label className="fieldlabel">{t("Project","المشروع")}<select className="field" value={id} disabled={busy} onChange={e=>{setId(e.target.value);setQuery("");setStatus("all");}}>{options.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <form className="stack" onSubmit={e=>{e.preventDefault();if(!busy&&url.trim())void change("POST",{url,title,folder});}}>
