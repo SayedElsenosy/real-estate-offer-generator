@@ -58,7 +58,14 @@ export async function customerDetails(input:LinkInput,owner:string){
   const a=assets.find(a=>a.driveId===id&&a.projectId===project.id&&!a.hidden&&a.kind==="pdf");
   return a?[{ar:a.ar,en:a.en,url:"https://drive.google.com/file/d/"+encodeURIComponent(a.driveId)+"/view"}]:[];
  });
- return {projectId:project.id,project:project.name,company:project.companyName,brand:{ar:b.ar,en:b.en,accent:b.accent,logo:b.logo,cover:b.cover,darkLogo:b.darkLogo},unit:unit?{code:unit.code,floor:unit.floor,area:unit.area,type:unit.type||"",price:available?unit.price:null}:null,available,options,lastReadAt,language:input.language,contact:input.contact,brochures};
+ // Curated customer-facing links only. Never proxy private files or change Drive ACLs.
+ const mediaIds:Record<string,{image:string[];video:string[]}>={"cairo-plaza":{"image":["1Vk1OEGSeToN5FjjbT0vl8DipGPs3EEEn","1bnPBvyj0z-UoxVX1EoSUBvj2rYnMH8lF","1dhnOpJm6dUBsIkytfAEkq9p0dPKr7fbL","1P4wCjdNPv7h-Y8lS3ZjFNQ18RTtUtfoE"],"video":["1xaZ9r6TsRuoQ0xe7Y_j6CwZY1-kE3Cz7","14jMazsgmEfyGI5GjBryAdBml8cDh58FI"]},"kawn":{"image":["1SrfVrXmaFrSFVcZ_e5eHjYhQlA2mWVsk","1hNjbn4s5xjKamA2zNZuBqtA0nMlMLgAM","19zRZE-d4Flo_iBdw1BaWQLij70gtBQYW","1Zv0bBwK50P362wAj1ygMZIuFLwI3_d8r"],"video":[]},"nasa":{"image":[],"video":[]},"vida":{"image":["1fkhypTeyWYax73mI-DtqxQky_ecoURNv","1fUOQXa0It5Y0Fo9Fi8l77WZotcUfDPNM","1TKZr_1ClH17xvffbVCQNb87-_pTRGYyu","1s1I-clECvbT4CjOc3BdGvtf-ESI7cSmd"],"video":["1YzmPq-u9hFh1pSAG2aLuhQysdBo60boY"]},"aqmar":{"image":["1NKGLkh7oqaaUGws7KeOsYoqLpUlEdVdA","1APo3-4b5paXx2ZqK4OggkBpiNGBObkoM","15KNWS_Dy5qle7vsCwZ2bDZJc6zonF8kH","1bOzgOvJRbsJYcpICMXyf5kUv5DWRSRzF"],"video":["1M_b38GqlPirIcyzoIJrg0DlzRl6LDu_H"]}};
+ const selected=mediaIds[project.id];
+ const media=selected?(["image","video"] as const).flatMap(kind=>selected[kind].flatMap((id,index)=>{
+  const a=assets.find(a=>a.projectId===project.id&&a.driveId===id&&a.kind===kind&&!a.hidden);
+  return a?[{id,kind,ar:(kind==="image"?"صورة المشروع ":"فيديو المشروع ")+(index+1),en:(kind==="image"?"Project image ":"Project video ")+(index+1),url:"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view"}]:[];
+ })):[];
+ return {projectId:project.id,project:project.name,company:project.companyName,brand:{ar:b.ar,en:b.en,accent:b.accent,logo:b.logo,cover:b.cover,darkLogo:b.darkLogo},unit:unit?{code:unit.code,floor:unit.floor,area:unit.area,type:unit.type||"",price:available?unit.price:null}:null,available,options,lastReadAt,language:input.language,contact:input.contact,brochures,media};
 }
 export async function customerDrawing(input:LinkInput,owner:string){
  const {project,unit,units}=await customerUnit(input,owner);if(!unit)return null;
