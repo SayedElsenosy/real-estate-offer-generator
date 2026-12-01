@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {evaluateNegotiation} from "../src/lib/negotiation.ts";
+const unit={code:"1-01",floor:"Ground",price:"5000000",area:"98",status:"Available",type:"Apartment"};
+const plans=[{id:"p1",name:"Approved 5%",downPaymentPct:"5",discountPct:"5",maintenancePct:"10",months:96,startOffsetMonths:3,installmentIntervalMonths:3,deliveryMonths:42},{id:"p2",name:"Approved 15% + 5%",downPaymentPct:"15",secondDownPaymentPct:"5",secondDownOffsetMonths:3,discountPct:"20",maintenancePct:"10",months:78,startOffsetMonths:3,installmentIntervalMonths:3,deliveryMonths:42}];
+const date=new Date("2026-12-01T00:00:00Z");
+const x=evaluateNegotiation("aqmar",unit,plans,{down:"300000",payment:"200000",frequency:3},date);
+assert.equal(x.rows.length,2);
+assert.equal(x.rows[0].planId,"p1");assert.equal(x.rows[0].match,true);
+const b=x.rows.find(r=>r.planId==="p2");
+assert.equal(b.schedule.totalPrice,"4000000.00");assert.equal(b.schedule.downPayment,"600000.00");assert.equal(b.schedule.secondDownPayment,"200000.00");assert.equal(b.schedule.maintenance,"400000.00");
+assert.equal(b.downGap,30000000);assert.equal(b.peak,20000000);assert.equal(b.match,false);
+assert.equal(evaluateNegotiation("aqmar",unit,plans,{down:"",payment:"50000",frequency:1},date).rows.every(r=>!r.match),true);
+assert.equal(evaluateNegotiation("aqmar",{...unit,status:"Reserved"},plans,{down:"",payment:"200000",frequency:3},date).rows.length,0);
+assert.throws(()=>evaluateNegotiation("aqmar",unit,plans,{down:"-10",payment:"",frequency:3},date));
+console.log("PASS approved-plan negotiation, real payment windows, deposit gaps, maintenance, unavailable units and input validation");
