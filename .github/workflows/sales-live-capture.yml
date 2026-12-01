@@ -1,0 +1,82 @@
+name: Sales live training capture
+on:
+  pull_request:
+    branches: [cloudflare-workers-migration]
+    paths: ['.github/workflows/sales-live-capture.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Record actual sales interface
+        shell: bash
+        run: |
+          mkdir -p /tmp/atelier-footage
+          cd /tmp/atelier-footage
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium --with-deps
+          cat > record.mjs <<'SCRIPT'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs';
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          const context=await browser.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'/tmp/atelier-footage',size:{width:1280,height:720}},locale:'ar-EG',acceptDownloads:true});
+          const page=await context.newPage();
+          let done=[], missed=[];
+          const pause=ms=>page.waitForTimeout(ms);
+          const note=async(title,body='')=>{await page.evaluate(([title,body])=>{
+           let el=document.querySelector('#training-caption');if(!el){el=document.createElement('div');el.id='training-caption';el.style.cssText='position:fixed;bottom:14px;left:88px;right:80px;z-index:99999;pointer-events:none;padding:12px 20px;border-radius:12px;background:rgba(8,45,37,.94);border:1px solid #7fc6ad;color:white;text-align:right;direction:rtl;font-family:Arial,sans-serif;box-shadow:0 5px 20px #0003';document.body.append(el)}
+           el.replaceChildren();const h=document.createElement('b');h.style.cssText='font-size:22px;color:#b6f0db';h.textContent=title;el.append(h);if(body){const p=document.createElement('div');p.style.cssText='font-size:16px;margin-top:4px';p.textContent=body;el.append(p)}
+          },[title,body]);};
+          const click=async loc=>{const l=loc.first();await l.waitFor({state:'visible',timeout:12000});await l.scrollIntoViewIfNeeded();const b=await l.boundingBox();if(b){await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:14});await pause(400)}await l.click({timeout:6000});await pause(1000)};
+          const scene=async(name,fn)=>{try{await fn();done.push(name);console.log('RECORDED '+name)}catch(e){missed.push(name);console.log('SKIPPED '+name+' '+String(e).slice(0,180))}};
+          const tab=(name)=>page.locator('.workspace-section-tabs a').filter({hasText:name});
+          const nav=key=>page.locator('.sidebar a[data-nav-key="'+key+'"]');
+          const btn=txt=>page.getByRole('button',{name:txt,exact:false});
+          const visible=css=>page.locator(css+':visible');
+          const scroll=async(loc)=>{await loc.first().scrollIntoViewIfNeeded({timeout:7000});await pause(2200)};
+          const root='https://real-estate-offer-generator.sayedelsenosy65.workers.dev/';
+          try{
+          await page.goto(root,{waitUntil:'domcontentloaded',timeout:45000});await page.locator('.workspace-shell').waitFor({timeout:45000});
+          await note('Offer Atelier | دليل فريق المبيعات','تصوير حي من السيستم • اختار مشروعك وابدأ من نفس مساحة العمل');await pause(4500);
+          await scene('Projects',async()=>{await note('١ | كل المشاريع','اختار المشروع واضغط على تفاصيله أو الأوفرات أو المخطط أو المكتبة');await scroll(page.locator('.project-tile').first());await pause(3500);await click(page.locator('a[href*="projectId=cairo-plaza"][href*="view=overview"]'));await page.locator('.workspace-section-tabs').waitFor();await note('٢ | نظرة عامة والمخزون المباشر','الإتاحات والمساحات والأسعار وأنظمة السداد تتحدث من المصدر المباشر');await pause(3500);await page.mouse.wheel(0,460);await pause(2500);});
+          await scene('Interactive floorplans',async()=>{await click(tab(/المخطط التفاعلي|Interactive plans/));await note('٣ | المخطط التفاعلي','اختار الدور وشوف الوحدات على المخطط وألوان الإتاحة');await pause(3500);let sel=visible('.workspace-project select');if(await sel.count()>1){let options=await sel.nth(1).locator('option').allTextContents();if(options.length>1)await sel.nth(1).selectOption({index:1});await pause(2500)}await page.mouse.wheel(0,450);await pause(4000)});
+          await scene('Offer studio',async()=>{await click(tab(/الأوفرات|Offers/));await note('٤ | الأوفرات','ابحث بالكود أو الدور أو النوع أو المساحة أو السعر');await visible('.workspace-project button.unit:not([disabled])').first().waitFor({timeout:30000});await scroll(visible('.workspace-project button.unit:not([disabled])'));await click(visible('.workspace-project button.unit:not([disabled])'));await note('٥ | الوحدة وأنظمة السداد','حدد الوحدة المتاحة واختار نظام السداد المناسب');await pause(2000);const checks=visible('.workspace-project input[type=checkbox]:not([disabled])');if(await checks.count()){await scroll(checks);await checks.first().check();if(await checks.count()>1)await checks.nth(1).check();await pause(2000)}await note('٦ | مراجعة الأقساط والأوفر','راجع المقدم والأقساط والصيانة واختر لغة ملف PDF');await scroll(visible('.workspace-project button.btn.gold'));await pause(3500);});
+          await scene('Interactive offer',async()=>{await click(btn(/إنشاء أوفر تفاعلي|Create interactive offer/));await note('٧ | الأوفر الإلكتروني','أنشئ رابط خاص بالوحدة وأنظمة السداد المختارة وشاركه مع العميل');await pause(4500);const gen=btn(/إنشاء الرابط|Generate link/);if(await gen.count()){await click(gen);const preview=page.locator('a[href*="preview=1"]:visible');await preview.first().waitFor({timeout:15000});await note('معاينة الأوفر','راجع شكل الأوفر قبل إرساله؛ لا يتم إرسال أي رسالة أثناء الشرح');await pause(3500);await page.evaluate(()=>{for(const el of document.querySelectorAll('.customer-link-box input[readonly]'))el.style.filter='blur(6px)'});await pause(1500)}});
+          await scene('Favorites',async()=>{await click(page.locator('.workspace-toolbar-actions .atelier-favorites button.atelier-bell'));await note('٨ | المفضلة والمقارنة','احفظ الوحدات المهمة للرجوع إليها ومراجعة أسعارها وإتاحتها');await pause(3500);await click(page.locator('.atelier-favorite-window header button'));});
+          await scene('Library',async()=>{await click(tab(/المكتبة التسويقية|Marketing library/));await note('٩ | المكتبة التسويقية','استعرض الصور والفيديوهات والبروشورات الأصلية؛ التنزيل والمشاركة من نفس القسم');await pause(5000);await page.mouse.wheel(0,430);await pause(3500)});
+          await scene('Marketing studio',async()=>{await page.mouse.wheel(0,-1200);await click(page.getByRole('link',{name:/إنشاء محتوى تسويقي|Create marketing content/}));await note('١٠ | استوديو المحتوى','جهز رسالة واتساب أو بوست فيسبوك أو رسالة بروكرز من بيانات المشروع');await pause(3000);await click(btn(/تجهيز المحتوى التسويقي|Generate verified content/));await pause(4500);await scroll(visible('textarea'));await note('راجع النص قبل المشاركة','يمكن تعديل الرسالة أو إنشاء تصميم باستخدام صورة المشروع الأصلية');await pause(4000)});
+          await scene('Budget search',async()=>{await click(nav('search'));await note('١١ | البحث بالميزانية','حدد المشروع والنشاط والمقدم والحد الأقصى للقسط والمدة');await pause(2500);await page.mouse.wheel(0,350);await pause(3000);await click(btn(/بحث في المخزون المباشر|Search live inventory/));await page.locator('.dashboard-section h2').filter({hasText:/نتيجة وحدة|unit \/ plan matches/}).first().waitFor({timeout:30000});await scroll(page.locator('.dashboard-section h2').filter({hasText:/نتيجة وحدة|unit \/ plan matches/}));await note('نتائج البحث الفعلية','قارن النتائج وافتح الوحدة المطلوبة لتجهيز الأوفر');await pause(3500)});
+          await scene('Rafiq',async()=>{await click(page.locator('.floating-ai-launcher'));await note('١٢ | رفيق • المساعد الذكي','اكتب احتياج العميل أو استخدم الميكروفون؛ رفيق يقترح وحدات وأنظمة سداد مناسبة');await pause(2500);const input=page.locator('.floating-ai-composer textarea');await input.fill('عايز أعرف المشاريع المتاحة عندنا');await pause(1500);await input.press('Enter');await pause(7500);await click(page.locator('.floating-ai-actions button').last());});
+          await scene('Comparison',async()=>{await click(nav('home'));await click(page.getByRole('link',{name:/المقارنة الاحترافية|Professional comparison/}));await note('١٣ | المقارنة الاحترافية','ضيف لحد ٣ اختيارات من الأوفرات أو رفيق واعمل مقارنة مباشرة للعميل');await pause(4500)});
+          await scene('Notifications',async()=>{await click(page.locator('.workspace-toolbar-actions .atelier-notifications button.atelier-bell'));await note('١٤ | الإشعارات','تابع تغييرات الأسعار والإتاحات والوحدات اللي رجعت للمخزون');await pause(4500);await page.locator('.atelier-notice-window header button').click().catch(()=>{});});
+          await click(nav('home')).catch(()=>{});await note('Offer Atelier','كل أدوات المبيعات في مكان واحد • راجع الإتاحة قبل إصدار أي عرض');await pause(4500);
+          }finally{const video=page.video();await context.close();await browser.close();if(video){const p=await video.path();fs.copyFileSync(p,'/tmp/atelier-footage/recording.webm')}console.log('RESULT '+JSON.stringify({done,missed}));fs.writeFileSync('/tmp/atelier-footage/report.json',JSON.stringify({done,missed},null,2));}
+          
+          SCRIPT
+          node record.mjs
+          ffmpeg -hide_banner -loglevel error -y -i recording.webm -c:v libx264 -preset veryfast -crf 23 -movflags +faststart Offer_Atelier_Live_Sales.mp4
+          ffprobe -v error -show_entries format=duration,size -of json Offer_Atelier_Live_Sales.mp4
+          cat > public.pem <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3GnJXI7idB5j85fHsNTR
+          b1sctX+GBSN5P4zuss/7ufgDJDzt+VFMsXU6QEP3H6/+JmtHj7YzbvZiXpObULSw
+          RBEcLgq5+H/wt+AWWlTl0zS8D6xnbCaTPgp5fWByf0fO3d1M6xDh/MJpKI9+IAbG
+          Jgc1Klukj9CPejTee+aoJpWKdjBoDgMxCsVVZ9PKvcWtpn8Yph2rDaGZbw+l3gFQ
+          ILb1Z8zI0bVmPgLC7lUO08RWYMJPVPIa6KH3MweiBp6MgZa8XWpVcWZqH/BQbQqF
+          uTxwUegHvjM3Vx3718IrcwvyAbl/T6QkwVMPX7wsrA3Z4Yzdvf4V9HoXEk1N6/en
+          CwIDAQAB
+          -----END PUBLIC KEY-----
+          KEY
+          PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$PASSWORD"
+          printf '%s' "$PASSWORD" | openssl pkeyutl -encrypt -pubin -inkey public.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0 > wrapped.txt
+          echo "WRAPPED_PASSWORD=$(cat wrapped.txt)"
+          7z a -tzip -mem=AES256 -p"$PASSWORD" Sales_Live_Private.zip Offer_Atelier_Live_Sales.mp4 report.json >/dev/null
+          rm -f recording.webm Offer_Atelier_Live_Sales.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Offer-Atelier-live-sales-private
+          path: /tmp/atelier-footage/Sales_Live_Private.zip
+          retention-days: 7
