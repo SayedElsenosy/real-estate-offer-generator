@@ -1,7 +1,6 @@
 "use client";
-import { useState } from "react";
-import Link from "next/link";
-import { Sidebar } from "@/components/Sidebar";
+import { useEffect,useState,type ReactNode } from "react";
+import { AdminFrame,AdminOverview,adminSections,type AdminSection } from "@/components/AdminControlPanel";
 import { FloorPlanEditor } from "@/components/FloorPlanEditor";
 import { useLanguage } from "@/components/LanguageProvider";
 import {FloatingAssistant} from "@/components/FloatingAssistant";
@@ -42,8 +41,12 @@ function extractPaths(source: string): { viewBox: string; shapes: Shape[] } {
   if (!paths.length) throw Error("SVG has no supported shapes with unit IDs. Each path/polygon/rect needs id=UnitCode.");
   return { viewBox, shapes: paths };
 }
-export default function AdminPanel({ email, projects }: { email: string; projects: Project[] }) {
-  const { tr } = useLanguage();
+export default function AdminPanel({ email, projects, logout }: { email: string; projects: Project[];logout?:ReactNode }) {
+  const { tr,language } = useLanguage();
+  const ar=language==="ar";
+  const [section,setSection]=useState<AdminSection>("overview");
+  const [visited,setVisited]=useState<AdminSection[]>(["overview"]);
+  useEffect(()=>{const sync=()=>{const s=location.hash.slice(1) as AdminSection;if(adminSections.some(x=>x.id===s)){setSection(s);setVisited(v=>v.includes(s)?v:[...v,s]);}else{setSection("overview");setVisited(v=>v.includes("overview")?v:[...v,"overview"]);}};sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
   const [items, setItems] = useState(projects);
   const [id, setId] = useState(items.find(p=>p.id==="cairo-plaza")?.id || items[0]?.id || "");
   const [plan, setPlan] = useState(blankPlan);
@@ -51,6 +54,10 @@ export default function AdminPanel({ email, projects }: { email: string; project
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const project = items.find(p => p.id === id);
+  function go(s:AdminSection){if(busy)return;setSection(s);setVisited(v=>v.includes(s)?v:[...v,s]);history.replaceState(null,"",location.pathname+location.search+"#"+s);window.scrollTo({top:0,behavior:"instant"});}
+  function selectProject(next:string){if(busy||next===id)return;setId(next);setPlan(blankPlan);setFloor(blankFloor);setNotice("");}
+  function openProject(next:string,s:AdminSection){if(busy)return;selectProject(next);go(s);}
+  const projectSection=["projects","payment","floorplans"].includes(section);
   function changeProject(key: "spreadsheetId" | "sheetRange" | "companyName" | "logoUrl", value: string) {
     setItems(old => old.map(p => p.id === id ? { ...p, [key]: value } : p));
   }
@@ -140,22 +147,25 @@ export default function AdminPanel({ email, projects }: { email: string; project
       setNotice(tr("Interactive floor map saved. Reload this page to see the new floor configuration."));setFloor(blankFloor);
     }catch(e){setNotice(e instanceof Error?tr(e.message):tr("SVG save failed"))}finally{setBusy(false)}
   }
-  return <div className="shell"><Sidebar active="admin" email={email} /><main className="main">
+  return <AdminFrame email={email} section={section} onSection={go} busy={busy} logout={logout}>
     <FloatingAssistant activeProject={id} projectNames={items} admin/>
-    <div className="header-line"><div><div className="eyebrow">{tr("ADMINISTRATION / WORKSPACE SETTINGS")}</div><h1>{tr("Project configuration")}</h1><p className="muted">{tr("Connect each project's inventory and configure client-facing financial offers.")}</p></div><Link href="/studio" className="btn soft">{tr("Back to Offer Studio")}</Link></div>
-    <details className="panel" style={{marginBottom:20}}>
+    <InventoryNotifications projects={items}/>
+    {visited.includes("overview")&&<div hidden={section!=="overview"}><AdminOverview projects={items} onSection={go} onProject={openProject}/></div>}
+    {visited.includes("analytics")&&<div hidden={section!=="analytics"}><UsageAnalytics expanded/></div>}
+    {visited.includes("marketing")&&<div hidden={section!=="marketing"}><MarketingAdmin projects={items} expanded/></div>}
+    <div hidden={section!=="access"}>
+    <details open className="panel" style={{marginBottom:20}}>
       <summary style={{cursor:"pointer",fontWeight:700}}>{tr("Private access link for other devices")}</summary>
       <p className="muted" style={{marginTop:12}}>{tr("Share the private link to open the studio and floor plans on another device without Google sign-in. The link does not grant administrator rights.")}</p>
       <ShareLinkButton />
     </details>
-    <UsageAnalytics/>
-    <InventoryNotifications projects={items}/>
-    <MarketingAdmin projects={items}/>
+    </div>
     {notice && <div className={"notice" + ((notice.toLowerCase().includes("saved") || notice.startsWith("تم")) ? " good" : "")} style={{marginBottom:20}}>{notice}</div>}
-    <div className="panel" style={{marginBottom:20}}><div className="between"><div><div className="eyebrow">{tr("ACTIVE PROJECT")}</div><h2 style={{marginTop:10,marginBottom:0}}>{project?.name || tr("No project")}</h2></div>
-      <select className="field" style={{maxWidth:300}} value={id} onChange={e=>{setId(e.target.value);setPlan(blankPlan);setFloor(blankFloor);setNotice("");}}>
-        {items.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div></div>
-    {project && <div className="grid2"><div className="stack">
+    {projectSection&&<div className="panel admin-project-selector" style={{marginBottom:20}}><div className="between"><div><div className="eyebrow">{tr("ACTIVE PROJECT")}</div><h2 style={{marginTop:10,marginBottom:0}}>{project?.name || tr("No project")}</h2></div>
+      <select className="field" style={{maxWidth:300}} value={id} disabled={busy} aria-label={ar?"المشروع الحالي":"Active project"} onChange={e=>selectProject(e.target.value)}>
+        {items.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div></div>}
+    {project && <>
+    <div hidden={section!=="projects"} className="admin-config-section">
       <section className="panel"><div className="eyebrow">{tr("READ-ONLY INVENTORY SOURCE")}</div><h2 style={{marginTop:12}}>{tr("Google Drive / Google Sheets connection")}</h2>
         <p className="muted">{tr("Cairo Plaza reads the Excel file directly from Google Drive, using Sheet1. Other projects read native Google Sheets. Each account only needs Viewer/Reader access; no file is edited.")}</p>
         <div className="stack" style={{gap:13}}>
@@ -181,6 +191,8 @@ export default function AdminPanel({ email, projects }: { email: string; project
         </div>
         <div className="notice" style={{marginTop:18}}>{tr("Cairo Plaza: Excel Sheet1 (column A code, G area, E floor, L status, M total price). The other projects use their verified live sheet layouts.")}</div>
       </section>
+    </div>
+    {visited.includes("floorplans")&&<div hidden={section!=="floorplans"} className="admin-config-section">
       {id === "cairo-plaza"
         ? <section className="panel">
             <div className="eyebrow">{tr("OFFICIAL ARCHITECTURAL REFERENCE")}</div>
@@ -190,7 +202,8 @@ export default function AdminPanel({ email, projects }: { email: string; project
           </section>
         : <FloorPlanEditor key={id} projectId={id} floors={project.floorPlans} />}
 
-    </div><div className="stack">
+    </div>}
+    <div hidden={section!=="payment"} className="admin-config-section">
       <section className="panel"><div className="eyebrow">{tr("FINANCIAL CONFIGURATION")}</div><h2 style={{marginTop:12}}>{tr("Payment plan manager")}</h2>
         <p className="muted">{tr("Define reusable payment structures, then select multiple scenarios when issuing an offer.")}</p>
         {project.paymentPlans.map(p=><div className="unit" key={p.id}>
@@ -262,6 +275,8 @@ export default function AdminPanel({ email, projects }: { email: string; project
           <div className="actionline"><button className="btn" disabled={busy||!plan.name} onClick={savePlan}>{tr(plan.id?"Update payment plan":"Add payment plan")}</button><button className="btn soft" onClick={()=>setPlan(blankPlan)}>{tr("New plan")}</button></div>
         </div>
       </section>
+    </div></>}
+    <div hidden={section!=="access"} className="admin-config-section">
       <section className="panel"><div className="eyebrow">{tr("SECURITY RULES")}</div><h2 style={{marginTop:12}}>{tr("Authorized-only processing")}</h2>
         <div className="pitem"><span>Google OAuth</span><b>{tr("Read-only Sheets")}</b></div>
         <div className="pitem"><span>{tr("Administrative changes")}</span><b>{tr("Allowlisted admins")}</b></div>
@@ -269,6 +284,6 @@ export default function AdminPanel({ email, projects }: { email: string; project
         <div className="pitem"><span>{tr("Issued offers")}</span><b>{tr("Not saved")}</b></div>
         <p className="muted">{tr("Company branding is loaded from the project settings. Public Facebook CDN logos and configured trusted logo hosts can be embedded in PDFs.")}</p>
       </section>
-    </div></div>}
-  </main></div>;
+    </div>
+  </AdminFrame>;
 }
