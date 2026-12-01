@@ -236,12 +236,12 @@ html[dir="rtl"] .shell > .main,.shell[dir="rtl"] > .main,.shell:dir(rtl) > .main
 .comparison-drawings img,.comparison-drawings svg{width:100%;max-height:380px;object-fit:contain;display:block}
 .comparison-document footer{font-size:12px;margin-top:12px}
 @media print{
- @page{size:A4 landscape;margin:12mm}
+ @page comparison-sheet{size:A4 landscape;margin:12mm}
  body:has(.comparison-document){background:white!important}
  body:has(.comparison-document) .sidebar,body:has(.comparison-document) .floating-ai,body:has(.comparison-document) .atelier-favorites,body:has(.comparison-document) .atelier-notifications,body:has(.comparison-document) .comparison-controls{display:none!important}
  body:has(.comparison-document) .shell,body:has(.comparison-document) .main,body:has(.comparison-document) .customer-offer{display:block!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;background:#fff!important}
  body:has(.comparison-document) .main>header{display:none!important}
- .comparison-document{border:0;margin:0;padding:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .comparison-document{page:comparison-sheet;border:0;margin:0;padding:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .comparison-table{overflow:visible;border:0}.comparison-table table{min-width:0;font-size:10pt}.comparison-table th,.comparison-table td{padding:5px}
  .comparison-table tr,.comparison-drawings article{break-inside:avoid}
  .comparison-drawings img,.comparison-drawings svg{max-height:125mm}
