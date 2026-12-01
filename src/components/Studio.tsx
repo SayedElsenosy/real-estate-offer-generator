@@ -9,6 +9,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { calculateSchedule, type PaymentTerms } from "@/lib/payment";
 import { calculateVidaWorkbookSchedule, isVidaWorkbookPlanId } from "@/lib/vida-payments";
 import {FavoriteButton} from "@/components/FavoritesPanel";
+import {NegotiationCalculator} from "@/components/NegotiationCalculator";
 import {CustomerLinkButton} from "@/components/CustomerLinkButton";
 import { UnitSourceDetails } from "@/components/UnitSourceDetails";
 import {aqmarUnitReference} from "@/lib/aqmar-unit-reference";
@@ -245,6 +246,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
             <span><b style={{fontSize:13}}>{plan.name}</b><small style={{display:"block",fontSize:11,marginTop:6,color:"#8390a2"}}>{plan.downPaymentPct}% {tr("Down payment %")}{Number(plan.secondDownPaymentPct)>0?" + "+plan.secondDownPaymentPct+"% "+tr("Second down payment %"):""}{Number(plan.discountPct)>0?" · "+plan.discountPct+"% "+tr("Plan discount %"):""} · {plan.months} {tr("months")} · {tr(plan.installmentIntervalMonths===3?"Quarterly installments":"Monthly payments")} · {plan.maintenancePct}% {tr("Maintenance %")}{plan.deliveryMonths ? " · "+tr("Delivery after")+" "+plan.deliveryMonths+" "+tr("months") : ""}{plan.deliveryCollectionEnabled ? " · "+plan.deliveryCollectionPct+"% "+tr("Paid by delivery") : ""}</small></span>
           </label>)}
           {!eligiblePlans.length && <div className="notice">{tr("No plans yet. An administrator can add a plan (such as 10% down / 80 months) in Workspace Settings.")}</div>}
+          {unit&&isAvailable(unit.status)&&!error&&!loading&&<NegotiationCalculator key={projectId+"|"+unit.code+"|"+unit.floor} projectId={projectId} unit={unit} plans={eligiblePlans} onChoose={id=>setChosenPlans([id])}/>}
           {unit && selectedPlans.length>0 && <div style={{marginTop:18}}>
             <h3 style={{marginBottom:8}}>{tr("Live payment schedule preview")}</h3>
             {schedules.error&&<div className="notice" role="alert">{schedules.error}</div>}
