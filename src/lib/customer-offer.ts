@@ -2,7 +2,6 @@ import {readPublicProject,readOfferPlans} from "@/lib/public-data";
 import {getRecentInventory} from "@/lib/inventory-cache";
 import {unitKey} from "@/lib/unit-code";
 import {isAvailable} from "@/lib/availability";
-import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import {brokerSchedule} from "@/lib/broker-calculation";
 import {calculateVidaWorkbookSchedule,isVidaWorkbookPlanId} from "@/lib/vida-payments";
 import {getCairoOfferLocation} from "@/lib/cairo-offer-location";
@@ -24,7 +23,7 @@ export async function customerUnit(input:LinkInput,owner:string){
  const available=!!unit&&isAvailable(unit.status);
  const date=new Date();
  const plans=available?await readOfferPlans(input.projectId,input.planIds):[];
- const options=unit?plans.filter(p=>isUnitPlanEligible(project.id,unit,p)).flatMap(p=>{try{return [{id:p.id,name:p.name,schedule:project.id==="vida"&&isVidaWorkbookPlanId(p.id)?calculateVidaWorkbookSchedule(unit.price,p.id,date):brokerSchedule(unit,p,date)}];}catch{return [];}}):[];
+ const options=unit?plans.flatMap(p=>{try{return [{id:p.id,name:p.name,schedule:project.id==="vida"&&isVidaWorkbookPlanId(p.id)?calculateVidaWorkbookSchedule(unit.price,p.id,date):brokerSchedule(unit,p,date)}];}catch{return [];}}):[];
  return {project,unit,units,available,options,lastReadAt};
 }
 export async function customerDetails(input:LinkInput,owner:string){

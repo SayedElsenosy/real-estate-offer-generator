@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import Link from "next/link";
-import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import { unitKey } from "@/lib/unit-code";
 import { useLanguage } from "@/components/LanguageProvider";
 import { calculateSchedule, type PaymentTerms } from "@/lib/payment";
@@ -55,7 +54,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
   },[requestedUnitCode,requestedUnitFloor]);
   const project = projects.find(p => p.id === projectId);
   const unit = units.find(value => value.code === selected && value.floor === floorNumber);
-  const eligiblePlans=project?.paymentPlans.filter(plan=>!unit||isUnitPlanEligible(projectId,unit,plan))||[];
+  const eligiblePlans=project?.paymentPlans||[];
   const selectedPlans=eligiblePlans.filter(plan=>chosenPlans.includes(plan.id));
   const selectedPlanIds=selectedPlans.map(p=>p.id);
   const schedules=useMemo(()=>{

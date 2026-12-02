@@ -1,4 +1,3 @@
-import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import Decimal from "decimal.js";
 import {verifyBrokerIdentity} from "@/lib/broker-oidc";
 import {verifySenderToken} from "@/lib/broker-sender-token";
@@ -33,7 +32,7 @@ export async function brokerInventory(userId:string,date:Date,planId=brokerPlanI
  if(!project?.spreadsheetId||plans.length!==1||!eligibleBrokerPlan(plans[0]))throw Error("Inventory unavailable");
  const {units}=await getRecentInventory(userId,project.spreadsheetId,project.sheetRange,project.name,true);
  const plan=plans[0];
- const records=await Promise.all(units.filter(u=>isAvailable(u.status)&&isUnitPlanEligible("cairo-plaza",u,plan)).map(async u=>{try{return {...await brokerSnapshot(u,plan,brokerSchedule(u,plan,date)),status:"AVAILABLE"}}catch{return null}}));
+ const records=await Promise.all(units.filter(u=>isAvailable(u.status)).map(async u=>{try{return {...await brokerSnapshot(u,plan,brokerSchedule(u,plan,date)),status:"AVAILABLE"}}catch{return null}}));
  return records.filter(x=>x!==null);
 }
 
@@ -50,7 +49,7 @@ export async function brokerInventorySource(userId:string,date:Date,planId:strin
   if(!indexes){indexes=columns.map(name=>{const hits=headers.flatMap((h,i)=>normalize(h)===normalize(name)?[i]:[]);return hits.length===1?hits[0]:-1;});mappings.set(headers,indexes);}
   return indexes;
  };
- return {date:date.toISOString().slice(0,10),format:"node-v1",plan:plans[0],units:units.filter(u=>isAvailable(u.status)&&isUnitPlanEligible("cairo-plaza",u,plans[0])&&indexesFor(u).every(i=>i>=0)).map(u=>({
+ return {date:date.toISOString().slice(0,10),format:"node-v1",plan:plans[0],units:units.filter(u=>isAvailable(u.status)&&indexesFor(u).every(i=>i>=0)).map(u=>({
   code:u.code,price:u.price,area:u.area,floor:u.floor,status:u.status,type:u.type,foodPricing:u.foodPricing,
   sourceHeaders:columns,sourceCells:indexesFor(u).map(i=>u.sourceCells?.[i]||"")
  }))};

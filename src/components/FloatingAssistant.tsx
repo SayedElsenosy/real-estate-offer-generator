@@ -93,7 +93,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  async function runSearch(c:BudgetCriteria,ac:AbortController){
  setCriteria(c);setProgress(t("Checking inventory…","براجع الإتاحات…"));
  try{
- const result=await runLiveBudgetSearch(c,ac.signal,p=>setProgress(t("Checking ","براجع ")+p));
+ const result=await runLiveBudgetSearch(c,ac.signal,p=>setProgress(t("Checking ","براجع ")+p),"rafiq");
  if(ac.signal.aborted)return;
  if(result.searched>0)searched.current=true;
  const message=result.searched===0?t("No projects could be checked. Please retry.","مقدرتش أراجع أي مشروع. جرب تاني."):result.rows.length?t("I found ","لقيت ")+new Set(result.rows.map(r=>JSON.stringify([r.projectId,r.code,r.floor]))).size+t(" matching units, with "," وحدة مناسبة، بإجمالي ")+result.rows.length+t(" payment plan options."," اختيار لنظام السداد."):t("No verified matches with these filters. We can adjust the budget or term.","ملقتش نتائج مؤكدة بالشروط دي. ممكن نغير الميزانية أو المدة.");

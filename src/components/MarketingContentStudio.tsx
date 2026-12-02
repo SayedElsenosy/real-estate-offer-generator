@@ -3,7 +3,6 @@ import {useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/components/LanguageProvider";
 import {useLiveInventory} from "@/hooks/useLiveInventory";
 import {isAvailable} from "@/lib/availability";
-import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import {marketingCopy,posterFacts,type MarketingFacts,type MarketingFormat} from "@/lib/marketing-copy";
 import type {MarketingAsset} from "@/lib/marketing-catalog";
 import type {BudgetProject} from "@/lib/budget-search";
@@ -15,7 +14,7 @@ export function MarketingContentStudio({projects,email,initialProject="",initial
  const [mode,setMode]=useState<"project"|"unit">(initialUnit?"unit":"project"),[unitId,setUnitId]=useState(initialUnit?key({code:initialUnit,floor:initialFloor}):""),[planId,setPlanId]=useState(initialPlan),[format,setFormat]=useState<MarketingFormat>("whatsapp");
  const [assets,setAssets]=useState<MarketingAsset[]>([]),[assetKey,setAssetKey]=useState(""),[assetError,setAssetError]=useState(false),[facts,setFacts]=useState<MarketingFacts|null>(null),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[copied,setCopied]=useState(false),[poster,setPoster]=useState(""),[rendering,setRendering]=useState(false);
  const mounted=useRef(true);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;}},[]);
- const inventory=useLiveInventory(pid,false),project=projects.find(p=>p.id===pid),available=inventory.units.filter(u=>isAvailable(u.status)),unit=available.find(u=>key(u)===unitId),plans=unit?(project?.paymentPlans||[]).filter(p=>isUnitPlanEligible(pid,unit,p)):[];
+ const inventory=useLiveInventory(pid,false),project=projects.find(p=>p.id===pid),available=inventory.units.filter(u=>isAvailable(u.status)),unit=available.find(u=>key(u)===unitId),plans=unit?(project?.paymentPlans||[]):[];
  const plan=plans.find(p=>p.id===planId),selectedAsset=assets.find(a=>a.key===assetKey);
  const clear=()=>{setFacts(null);setDraft("");setPoster("");setCopied(false);setError("");};
  useEffect(()=>{setAssets([]);setAssetKey("");setAssetError(false);if(!pid)return;const ac=new AbortController();fetch("/api/marketing?projectId="+encodeURIComponent(pid),{cache:"no-store",signal:ac.signal}).then(async r=>{if(!r.ok)throw Error();const b=await r.json();if(!Array.isArray(b.assets))throw Error();const images=(b.assets as MarketingAsset[]).filter(a=>a.kind==="image"&&(!a.direct||(["image/jpeg","image/png"].includes(a.mime||"")&&!!a.size&&a.size<=3000000)));if(!ac.signal.aborted){setAssets(images);const cover=brandFor(pid).cover?.key;setAssetKey(images.find(a=>a.key===cover)?.key||images[0]?.key||"");}}).catch(()=>{if(!ac.signal.aborted)setAssetError(true);});return()=>ac.abort();},[pid]);
