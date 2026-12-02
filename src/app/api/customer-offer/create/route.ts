@@ -13,7 +13,7 @@ export async function POST(req:Request){
  if(!unit||!available||options.length!==input.planIds.length)return Response.json({error:"Unit or selected plans are no longer available"},{status:409,headers});
  const token=await createCustomerToken(input,user.id,secret());
  await recordOffer(input.projectId,unit,options);
- await recordStudy(req,"electronic_offer",access);
+ await recordStudy(req,"electronic_offer",access,undefined,false,input.projectId);
  return Response.json({path:"/offer#"+token,days:LINK_DAYS},{headers});
  }catch{return Response.json({error:"Unable to create offer link"},{status:400,headers});}
 }
