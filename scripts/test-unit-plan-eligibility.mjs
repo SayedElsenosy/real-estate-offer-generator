@@ -29,5 +29,5 @@ assert.match(read("components/Studio.tsx"),/planIds: selectedPlanIds/);
 assert.match(read("components/FloatingAssistant.tsx"),/runLiveBudgetSearch\([^\n]+,"rafiq"\)/);
 assert.match(read("lib/live-budget-client.ts"),/source:"manual"\|"rafiq"="manual"/);
 assert.match(read("components/BudgetSearch.tsx"),/runLiveBudgetSearch\(c,ac\.signal,setProgress\)/);
-for(const f of ["lib/issue-offer.ts","lib/broker-service.ts","lib/broker-calculation.ts","lib/customer-offer.ts","lib/customer-alternatives.ts","lib/negotiation.ts","components/Studio.tsx"])assert.doesNotMatch(read(f),/isUnitPlanEligible|isRafiqPlanEligible|unit-plan-eligibility/);
+for(const f of ["lib/issue-offer.ts","lib/broker-service.ts","lib/broker-calculation.ts","lib/customer-offer.ts","lib/customer-alternatives.ts","lib/negotiation.ts","components/Studio.tsx","components/FavoritesPanel.tsx","components/MarketingContentStudio.tsx"])assert.doesNotMatch(read(f),/isUnitPlanEligible|isRafiqPlanEligible|unit-plan-eligibility/);
 console.log("PASS all configured manual plans visible/issuable, Cairo Rafiq recommendation rule isolated, first-floor showroom regression");

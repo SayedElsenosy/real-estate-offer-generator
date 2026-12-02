@@ -4,7 +4,6 @@ import {useLanguage} from "@/components/LanguageProvider";
 import {favoriteKey,normalizeFavorites,toggleFavorite,type FavoriteUnit} from "@/lib/favorites";
 import {budgetSchedule,paymentPeaks,type BudgetUnit,type BudgetProject} from "@/lib/budget-search";
 import {isAvailable} from "@/lib/availability";
-import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 const storage="atelier-favorites-v1";
 const read=()=>{try{return normalizeFavorites(JSON.parse(localStorage.getItem(storage)||"[]"));}catch{return [];}};
 function useFavorites(){
@@ -42,7 +41,7 @@ export function FavoritesPanel({onNavigate}:{onNavigate:(href:string)=>void}){
  void load();const timer=setInterval(()=>void load(),30000);return()=>{ac.abort();clearInterval(timer);};},[open,rowKey,retry]);
  const compared=selected.filter(k=>rows.some(r=>favoriteKey(r)===k)).map(k=>entries.find(e=>favoriteKey(e.ref)===k)).filter((e):e is Entry=>!!e);
  const money=(v:string|number)=>new Intl.NumberFormat(ar?"ar-EG":"en-EG",{maximumFractionDigits:2}).format(Number(String(v).replace(/[,\s]/g,"")))+" "+t("EGP","جنيه");
- function availablePlans(e:Entry){return e.unit&&isAvailable(e.unit.status)?(e.project?.paymentPlans||[]).filter(p=>isUnitPlanEligible(e.ref.projectId,e.unit!,p)):[];}
+ function availablePlans(e:Entry){return e.unit&&isAvailable(e.unit.status)?(e.project?.paymentPlans||[]):[];}
  function planFor(e:Entry){const options=availablePlans(e);return options.find(p=>p.id===plans[favoriteKey(e.ref)])||options[0];}
  function schedule(e:Entry){const p=planFor(e);if(!p||!e.unit)return null;try{return budgetSchedule(e.ref.projectId,e.unit,p,new Date());}catch{return null;}}
  function go(e:Entry){setOpen(false);onNavigate("/studio?"+new URLSearchParams({projectId:e.ref.projectId,unitCode:e.ref.code,unitFloor:e.ref.floor,...(planFor(e)?{planId:planFor(e)!.id}:{})}));}
