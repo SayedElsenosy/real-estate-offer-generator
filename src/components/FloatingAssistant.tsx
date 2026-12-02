@@ -1,4 +1,5 @@
 "use client";
+import {studyEvent} from "@/lib/usage-study-client";
 import {useEffect,useRef,useState} from "react";
 import {ComparisonAddButton} from "@/components/ComparisonWorkspace";
 import {useRafiqDictation} from "@/hooks/useRafiqDictation";
