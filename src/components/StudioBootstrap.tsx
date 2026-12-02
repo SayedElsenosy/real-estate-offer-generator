@@ -70,7 +70,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [error, setError] = useState("");
   useEffect(()=>{if(bootstrap)studyEvent("visit");},[bootstrap]);
-  useEffect(()=>{if(bootstrap&&route)studyEvent("view_"+route.view);},[bootstrap,route?.view,route?.projectId]);
+  useEffect(()=>{if(bootstrap&&route)studyEvent("view_"+route.view,route.projectId||"");},[bootstrap,route?.view,route?.projectId]);
 
   useEffect(() => {
     const controller = new AbortController();
