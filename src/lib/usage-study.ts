@@ -20,7 +20,7 @@ export async function recordStudy(req:Request,event:StudyEvent,access:StudyAcces
  try{
  const source=studySource(req,access,broker),id=browserId(req,provided)||"unknown";
  await sql().query(`INSERT INTO atelier_usage_daily(day,metric,project_id,dimension,value,total)
- VALUES((now() AT TIME ZONE 'Africa/Cairo')::date,$1,$4,$2,$3,1)
+ SELECT (now() AT TIME ZONE 'Africa/Cairo')::date,$1,$4,$2,$3,1 WHERE (now() AT TIME ZONE 'Africa/Cairo')::date <= coalesce((SELECT min(day)+6 FROM atelier_usage_daily WHERE left(metric,6)='study_' AND dimension IN ('shared','signed_in')),(now() AT TIME ZONE 'Africa/Cairo')::date)
  ON CONFLICT(day,metric,project_id,dimension,value) DO UPDATE SET total=atelier_usage_daily.total+1`,["study_"+event,source,id,/^[a-zA-Z0-9_-]{1,80}$/.test(projectId)?projectId:""]);
  }catch{console.warn("atelier usage study unavailable");}
 }
