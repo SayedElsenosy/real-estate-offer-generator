@@ -1,4 +1,5 @@
 "use client";
+import {studyBrowser,studyEvent} from "@/lib/usage-study-client";
 import { useEffect, useMemo, useState } from "react";
 import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import Link from "next/link";
@@ -125,7 +126,7 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
     setGenerating(true); setOfferError("");
     try {
       const response = await fetch("/api/offers", { method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          headers: { "Content-Type": "application/json", "Accept": "application/json", "x-atelier-study-browser":studyBrowser() },
         body: JSON.stringify({ projectId, unitCode: unit.code, unitFloor: unit.floor, planIds: selectedPlanIds,language:offerLanguage }) });
       if (!response.ok) {
           const message = await response.json().catch(() => null);
@@ -139,7 +140,9 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
       const element = document.createElement("a");
       element.href = objectURL;
       element.download = (offerLanguage==="ar"?"Arabic-Offer-":"Property-Offer-") + unit.code.replace(/[^a-z0-9_-]/gi, "_") + ".pdf";
+      studyEvent("pdf_generated",projectId);
       element.click();
+      studyEvent("pdf_download",projectId);
       setTimeout(() => URL.revokeObjectURL(objectURL), 3000);
     } catch (err) {
       setOfferError(err instanceof Error ? tr(err.message) : tr("Could not generate proposal"));

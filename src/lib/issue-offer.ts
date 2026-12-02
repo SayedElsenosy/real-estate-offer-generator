@@ -1,8 +1,9 @@
+import {recordStudy} from "@/lib/usage-study";
 import {recordOffer} from "@/lib/activity-store";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readPublicProject, readOfferPlans } from "@/lib/public-data";
-import { currentUser } from "@/lib/guards";
+import { currentUserWithAccess } from "@/lib/guards";
 import { isAvailable } from "@/lib/sheets";
 import { getRecentInventory } from "@/lib/inventory-cache";
 import {brokerDate,brokerSnapshot,brokerHash,brokerSchedule,eligibleBrokerPlan} from "@/lib/broker-service";
@@ -39,7 +40,8 @@ function trustedLogo(url: string | null): string | null {
   } catch { return null; }
 }
 export async function issueOffer(req:Request,broker?:{userId:string;day:string;hash:string}) {
-  const user = broker ? {id:broker.userId} : await currentUser();
+  const access=broker?null:await currentUserWithAccess();
+  const user = broker ? {id:broker.userId} : access?.user;
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { projectId, unitCode, unitFloor, planIds, language } = inputSchema.parse(await req.json());
@@ -104,6 +106,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     // schedules still come exclusively from the authenticated server checks.
     if (req.headers.get("accept")?.includes("application/json")) {
       if(!broker)await recordOffer(projectId,unit,plans);
+      await recordStudy(req,"pdf_prepared",access,undefined,Boolean(broker),projectId);
       return NextResponse.json({ offer: common, language }, {
         headers: { "Cache-Control": "private, no-store", ...(broker?{"x-offer-snapshot-sha256":broker.hash}:{}) }
       });
@@ -114,6 +117,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     // PDF is generated in-memory and streamed directly to the browser.
     // Never persist quotation PDF, unit snapshot, schedules, or quote history.
     await recordOffer(projectId,unit,plans);
+    await recordStudy(req,"pdf_prepared",access,undefined,Boolean(broker),projectId);
     const safeCode = unit.code.replace(/[^a-z0-9_-]/gi, "_");
     return new Response(new Uint8Array(pdfBytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + (language==="ar"?"Arabic-Offer-":"Offer-") + safeCode + '.pdf"',

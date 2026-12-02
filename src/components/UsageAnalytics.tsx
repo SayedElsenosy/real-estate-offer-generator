@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {UsageStudy} from "@/components/UsageStudy";
 import {useLanguage} from "@/components/LanguageProvider";
 type Row={metric:string;project_id:string;project_name:string;dimension:string;value:string;total:number};
 type Data={rows:Row[];browsers:{day:string;total:number}[];uniqueBrowsers:number};
@@ -13,7 +14,7 @@ export function UsageAnalytics({expanded=false}:{expanded?:boolean}={}){
  const fmt=(n:number)=>new Intl.NumberFormat(ar?"ar-EG":"en-EG").format(n);
  const group=(metric:string,dimension:string)=>{const map=new Map<string,number>();for(const r of rows.filter(r=>r.metric===metric&&r.dimension===dimension)){const label=dimension==="project"?r.project_name:dimension==="unit"||metric.startsWith("customer_")&&dimension==="plan"?r.project_name+" · "+r.value:r.value;map.set(label,(map.get(label)||0)+r.total);}return [...map].sort((a,b)=>b[1]-a[1]).slice(0,10);};
  const show=(name:string,list:[string,number][])=> <section className="usage-chart"><h3>{name}</h3>{list.length?list.map(([label,v])=><div key={label}><div className="between"><small>{label}</small><b>{fmt(v)}</b></div><div className="usage-track"><i style={{width:(v/Math.max(1,...list.map(x=>x[1]))*100)+"%"}}/></div></div>):<p className="muted">{t("No data yet","لا توجد بيانات بعد")}</p>}</section>;
- return <details open={expanded||undefined} className="panel usage-panel" onToggle={e=>setOpen(e.currentTarget.open)}><summary>{t("Sales interest & usage analytics","تحليلات استخدام السيستم واهتمامات المبيعات")}</summary><div className="actionline"><select className="field" value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,30,90].map(d=><option key={d} value={d}>{d} {t("days","يوم")}</option>)}</select><button className="btn soft" onClick={()=>setRetry(v=>v+1)}>{t("Refresh","تحديث")}</button></div>
+ return <details open={expanded||undefined} className="panel usage-panel" onToggle={e=>setOpen(e.currentTarget.open)}><summary>{t("Sales interest & usage analytics","تحليلات استخدام السيستم واهتمامات المبيعات")}</summary><UsageStudy/><div className="actionline"><select className="field" value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,30,90].map(d=><option key={d} value={d}>{d} {t("days","يوم")}</option>)}</select><button className="btn soft" onClick={()=>setRetry(v=>v+1)}>{t("Refresh","تحديث")}</button></div>
  {error?<p className="notice">{t("Analytics unavailable","تعذر تحميل التحليلات")}</p>:!data?<p>{t("Loading…","جاري التحميل…")}</p>:<>
  <div className="usage-kpis">{[[t("Prepared / issued offers","أوفرات تم تجهيزها / إصدارها"),offers.reduce((a,r)=>a+r.total,0)],[t("Completed searches","عمليات بحث مكتملة"),searches],[t("Unique active browsers (estimated)","المتصفحات النشطة المختلفة (تقديري)"),data.uniqueBrowsers],[t("Active browser-days","أيام نشاط المتصفحات"),data.browsers.reduce((a,r)=>a+r.total,0)]].map(([label,v])=><div className="budget-value" key={label}><small>{label}</small><b>{fmt(Number(v))}</b></div>)}</div>
  <section className="panel" style={{marginTop:14}}><h2>{t("Electronic offer engagement","تفاعل العملاء مع الأوفرات الإلكترونية")}</h2>
