@@ -1,4 +1,4 @@
-import {isUnitPlanEligible} from "./unit-plan-eligibility.ts";
+import {isRafiqPlanEligible} from "./unit-plan-eligibility.ts";
 import {matchesProject} from "./project-search-scope.ts";
 import {calculateSchedule} from "./payment.ts";
 import {calculateVidaWorkbookSchedule,isVidaWorkbookPlanId} from "./vida-payments.ts";
@@ -44,7 +44,7 @@ export function paymentPeaks(s:Schedule){
  return {monthly,quarterly};
 }
 export type BudgetMatch={projectId:string;projectName:string;code:string;floor:string;area:string;type?:string;planId:string;planName:string;price:string;listPrice:string;down:string;maintenance:string;secondDown:string;months:number;interval:number;peakPayment:number;budgetPayment:number;equivalent:boolean;lastReadAt:number};
-export function searchProject(project:BudgetProject,units:BudgetUnit[],c:BudgetCriteria,date:Date,lastReadAt:number){
+export function searchProject(project:BudgetProject,units:BudgetUnit[],c:BudgetCriteria,date:Date,lastReadAt:number,source:"manual"|"rafiq"="manual"){
  const results:BudgetMatch[]=[];let invalid=0;
  if(!matchesProject(project.id,c))return {results,invalid};
  const counts=new Map<string,number>();
@@ -55,7 +55,7 @@ export function searchProject(project:BudgetProject,units:BudgetUnit[],c:BudgetC
  const area=n(u.area);if(!Number.isFinite(area)||area<=0||!Number.isFinite(n(u.price))||n(u.price)<=0){invalid++;continue;}
  if(c.minArea!==null&&area<c.minArea||c.maxArea!==null&&area>c.maxArea)continue;
  for(const p of project.paymentPlans){
- if(!isUnitPlanEligible(project.id,u,p))continue;
+ if(source==="rafiq"&&!isRafiqPlanEligible(project.id,u,p))continue;
  const interval=p.installmentIntervalMonths===3?3:1,desired=c.frequency==="quarterly"?3:1;
  if(c.frequency!=="any"&&!c.equivalent&&interval!==desired||c.minYears!==null&&p.months<c.minYears*12)continue;
  try{

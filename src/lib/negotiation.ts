@@ -1,5 +1,4 @@
 import {budgetSchedule,paymentPeaks,type BudgetUnit,type BudgetPlan} from "./budget-search.ts";
-import {isUnitPlanEligible} from "./unit-plan-eligibility.ts";
 import {isAvailable} from "./availability.ts";
 import Decimal from "decimal.js";
 export type NegotiationBudget={down:string;payment:string;frequency:1|3};
@@ -14,7 +13,7 @@ export function evaluateNegotiation(projectId:string,unit:BudgetUnit,plans:Budge
  const downCap=cap(budget.down),paymentCap=cap(budget.payment);
  if(!isAvailable(unit.status))return {rows:[],invalid:0};
  let invalid=0;
- const rows=plans.filter(p=>isUnitPlanEligible(projectId,unit,p)).flatMap(plan=>{
+ const rows=plans.flatMap(plan=>{
   try{
    const schedule=budgetSchedule(projectId,unit,plan,date);
    const peak=paymentPeaks(schedule),payment=budget.frequency===3?peak.quarterly:peak.monthly;

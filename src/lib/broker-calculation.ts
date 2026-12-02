@@ -1,4 +1,3 @@
-import {isUnitPlanEligible} from "@/lib/unit-plan-eligibility";
 import Decimal from "decimal.js";
 import {calculateSchedule} from "@/lib/payment";
 import {isAvailable} from "@/lib/availability";
@@ -6,7 +5,6 @@ import type {InventoryUnit} from "@/lib/sheets";
 import type {readOfferPlans} from "@/lib/public-data";
 type Plan=Awaited<ReturnType<typeof readOfferPlans>>[number];
 export function brokerSchedule(unit:InventoryUnit,plan:Plan,date:Date){
- if(!isUnitPlanEligible(plan.projectId,unit,plan))throw Error("Payment plan is not eligible for this unit");
  return calculateSchedule(unit.price, {
       name: plan.name, downPaymentPct: plan.downPaymentPct.toString(), months: plan.months,
       maintenancePct: plan.maintenancePct.toString(), startOffsetMonths: plan.startOffsetMonths,
