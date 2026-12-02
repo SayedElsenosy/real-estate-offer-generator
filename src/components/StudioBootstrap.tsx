@@ -16,6 +16,7 @@ import {ComparisonWorkspace} from "@/components/ComparisonWorkspace";
 import {BudgetSearch} from "@/components/BudgetSearch";
 import {ProjectHub} from "@/components/ProjectHub";
 import Studio from "@/components/Studio";
+import {studyEvent} from "@/lib/usage-study-client";
 import { useLanguage } from "@/components/LanguageProvider";
 
 type Bootstrap = {
@@ -68,6 +69,8 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
   }
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [error, setError] = useState("");
+  useEffect(()=>{if(bootstrap)studyEvent("visit");},[bootstrap]);
+  useEffect(()=>{if(bootstrap&&route)studyEvent("view_"+route.view);},[bootstrap,route?.view,route?.projectId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -167,7 +170,7 @@ export default function StudioBootstrap({ landingOnly = false }: { landingOnly?:
     <Sidebar active={active} email={bootstrap.email} shared={shared} projectId={projectId||lastProject.current}/>
     <div className="workspace-body">
       <header className="workspace-toolbar" dir={ar?"rtl":"ltr"}><a className="workspace-toolbar-home" href={workspaceHref("home","",shared)}>{ar?"كل المشاريع":"All projects"}</a><div className="workspace-toolbar-actions"><FavoritesPanel onNavigate={navigate}/><InventoryNotifications projects={bootstrap.projects} onNavigate={navigate} home={route.view==="home"}/></div></header>
-      {renderWorkspace()}
+      <p className="muted" style={{fontSize:11,margin:"4px 12px"}}>{ar?"يتم قياس استخدام المميزات بمعرّف متصفح عشوائي لتحسين الخدمة، دون تخزين بيانات العملاء أو الأوفرات.":"Feature usage is measured with a random browser ID; customer details and offers are not stored."}</p>{renderWorkspace()}
     </div>
     <FloatingAssistant activeProject={projectId||lastProject.current} projectNames={bootstrap.projects} onNavigate={navigate}/>
   </div>;
