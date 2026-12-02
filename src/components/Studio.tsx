@@ -140,9 +140,9 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
       const element = document.createElement("a");
       element.href = objectURL;
       element.download = (offerLanguage==="ar"?"Arabic-Offer-":"Property-Offer-") + unit.code.replace(/[^a-z0-9_-]/gi, "_") + ".pdf";
-      studyEvent("pdf_generated");
+      studyEvent("pdf_generated",projectId);
       element.click();
-      studyEvent("pdf_download");
+      studyEvent("pdf_download",projectId);
       setTimeout(() => URL.revokeObjectURL(objectURL), 3000);
     } catch (err) {
       setOfferError(err instanceof Error ? tr(err.message) : tr("Could not generate proposal"));
