@@ -53,6 +53,7 @@ export function FloatingAssistant({activeProject="",projectNames=[],onNavigate,a
  }
  async function send(value=draft){
  const text=value.trim();if(!text||busy||request.current)return;
+ studyEvent("rafiq");
  const ac=new AbortController();request.current=ac;setBusy(true);setDraft("");setProgress(t("Understanding…","بفهم طلبك…"));
  const history=messages.filter(m=>!m.error&&!m.result).slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1000)}));
  add({role:"user",content:text});
