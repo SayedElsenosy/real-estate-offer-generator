@@ -33,7 +33,7 @@ export async function recordBrowser(id:string){
  await sql().query("INSERT INTO atelier_browser_daily(day,browser_id) VALUES((now() AT TIME ZONE 'Africa/Cairo')::date,$1::uuid) ON CONFLICT DO NOTHING",[id]);
 }
 export async function readAnalytics(days:number){
- const rows=await sql().query(`SELECT a.metric,a.project_id,coalesce(p.name,a.project_id) AS project_name,a.dimension,a.value,sum(a.total)::int AS total FROM atelier_usage_daily a LEFT JOIN "Project" p ON p.id=a.project_id WHERE a.day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1) GROUP BY a.metric,a.project_id,p.name,a.dimension,a.value ORDER BY total DESC`,[days]);
+ const rows=await sql().query(`SELECT a.metric,a.project_id,coalesce(p.name,a.project_id) AS project_name,a.dimension,a.value,sum(a.total)::int AS total FROM atelier_usage_daily a LEFT JOIN "Project" p ON p.id=a.project_id WHERE left(a.metric,6)<>'study_' AND a.day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1) GROUP BY a.metric,a.project_id,p.name,a.dimension,a.value ORDER BY total DESC`,[days]);
  const browsers=await sql().query("SELECT day::text,count(*)::int AS total FROM atelier_browser_daily WHERE day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1) GROUP BY day ORDER BY day DESC",[days]);
  const unique=await sql().query("SELECT count(DISTINCT browser_id)::int AS total FROM atelier_browser_daily WHERE day >= (now() AT TIME ZONE 'Africa/Cairo')::date-($1::int-1)",[days]) as {total:number}[];
  return {rows,browsers,uniqueBrowsers:unique[0]?.total||0};
