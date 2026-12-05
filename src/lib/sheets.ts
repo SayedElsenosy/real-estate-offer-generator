@@ -167,11 +167,13 @@ export async function getLiveInventory(
     const status = cell(columns.status);
     if (!status) continue;
     const identity = JSON.stringify([code, cell(columns.floor)]);
-    if (unique.has(identity)) throw new Error("Duplicate inventory unit and floor: " + code);
+    const sourceCells=Array.from(row,v=>String(v??"").trim());
+    const previous=unique.get(identity);
+    if(previous){if(JSON.stringify(previous.sourceCells)===JSON.stringify(sourceCells))continue;throw new Error(projectName+" inventory schema: conflicting duplicate unit and floor "+code); }
     unique.set(identity, {
       code, price: rawPrice, area: cell(columns.area), floor: cell(columns.floor),
       status, project: projectName, type: cell(typeColumn),
-      sourceHeaders: headers, sourceCells: row.map(v => String(v??"").trim())
+      sourceHeaders: headers, sourceCells
     });
   }
   return [...unique.values()];
