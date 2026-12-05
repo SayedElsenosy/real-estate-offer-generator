@@ -4,6 +4,7 @@ export function normalize(value: string): string {
 type ColumnKey = "code" | "price" | "area" | "floor" | "status";
 type Layout = { expected: Partial<Record<ColumnKey, string[]>> };
 const layoutByProject: Record<string, Layout> = {
+  "cairo-plaza": { expected: { code: ["column1","unitcode","unit"], price: ["totalprice"], area: ["grossareasqm","grossarea"], floor: ["floornumber"], status: ["availabilitystatus"] } },
   kawn: {
     expected: { code: ["unitcode"], price: ["totalprice"], area: ["grossarea"],
       floor: ["floorno"], status: ["status"] }
@@ -22,14 +23,14 @@ const layoutByProject: Record<string, Layout> = {
   }
 };
 const defaultColumnNames: Record<ColumnKey, string[]> = {
-  code: ["unitcode", "code", "unitid", "unitnumber", "كودالوحدة", "الوحدة"],
-  price: ["totalprice", "totalunitprice", "totalunit", "price", "unitprice", "sellingprice", "السعر"],
-  area: ["grossarea", "bua", "area", "netarea", "unitarea", "المساحة"],
+  code: ["unitcode", "unit", "code", "unitid", "unitnumber", "كودالوحدة", "كودالوحده", "رقمالوحدة", "الوحدة"],
+  price: ["totalprice", "totalunitprice", "totalunit", "totalsellingprice", "totalcontractprice", "إجماليالسعر", "اجماليالسعر", "سعرالوحدةالكلي"],
+  area: ["grossarea", "grossareasqm", "bua", "area", "areasqm", "unitarea", "المساحة", "المساحةالإجمالية", "المساحةالاجمالية"],
   floor: ["floorno", "floor", "floornumber", "الطابق", "الدور"],
-  status: ["status", "availability", "unitstatus", "الحالة"]
+  status: ["status", "availability", "availabilitystatus", "unitstatus", "الحالة", "حالةالوحدة", "حالةالاتاحة"]
 };
 export function getColumns(projectName: string, headers: string[]): Record<ColumnKey, number> {
-  const normalizedName = projectName.toLowerCase().replace(/\s+/g, "-");
+  const normalizedName = projectName.trim().toLowerCase().replace(/\s+/g, "-");
   const layout = layoutByProject[normalizedName];
   const columns = {} as Record<ColumnKey, number>;
   for (const key of Object.keys(defaultColumnNames) as ColumnKey[]) {
@@ -38,10 +39,9 @@ export function getColumns(projectName: string, headers: string[]): Record<Colum
     const aliases = headers.map((h,i) => defaultColumnNames[key].includes(normalize(h)) ? i : -1).filter(i => i >= 0);
     // Vida offers use the full selling total (including garage fees), not
     // Original Price, After Discount, Contract Price or the per-metre rate.
-    const vidaSelling = normalizedName==="vida"&&key==="price"
+    const vidaSelling = ["vida","aqmar"].includes(normalizedName)&&key==="price"
       ? headers.flatMap((h,i)=>normalize(h)==="totalsellingprice"?[i]:[]) : [];
-    const matches = vidaSelling.length ? vidaSelling : exact.length ? exact
-      : normalizedName==="vida"&&key==="price" ? [] : aliases;
+    const matches = vidaSelling.length ? vidaSelling : normalizedName==="vida"&&key==="price" ? [] : exact.length ? exact : normalizedName==="aqmar"&&key==="price" ? [] : aliases;
     if (matches.length > 1) throw new Error("Ambiguous inventory header for " + key + ". No price was guessed.");
     columns[key] = matches[0] ?? -1;
   }
@@ -61,4 +61,17 @@ export function requireInventoryColumns(projectName:string,headers:string[]){
  const missing=Object.entries(columns).filter(([,i])=>i<0).map(([key])=>key);
  if(missing.length)throw Error(projectName+" inventory missing column(s): "+missing.join(", ")+". No price was guessed.");
  return columns;
+}
+
+/** Only a complete, unambiguous set of authoritative headings qualifies. Never infer positions. */
+export function detectInventoryHeader(projectName:string,source:readonly (readonly unknown[])[]){
+ const candidates:{index:number;headers:string[];columns:ReturnType<typeof requireInventoryColumns>}[]=[];
+ let reason="";
+ for(let index=0;index<Math.min(source.length,25);index++){
+  const headers=Array.from(source[index],v=>String(v??"").trim());
+  try{candidates.push({index,headers,columns:requireInventoryColumns(projectName,headers)});}
+  catch(e){if(!reason||String(e).includes("Ambiguous"))reason=e instanceof Error?e.message:String(e);}
+ }
+ if(candidates.length!==1)throw new Error(projectName+" inventory schema: "+(candidates.length>1?"multiple possible header rows":reason||"no complete header found")+". No price was guessed.");
+ return candidates[0];
 }
