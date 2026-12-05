@@ -99,7 +99,8 @@ export async function getExcelInventory(
     const status = valueAt(row, columns.status);
     const numericPrice = Number(price.replace(/[,\s]/g, ""));
     if (!code || !status || !Number.isFinite(numericPrice) || numericPrice <= 0) return;
-    if (items.has(code)) throw new Error("Duplicate Cairo Plaza Unit Code: " + code);
+    const previous=items.get(code);
+    if(previous){if(JSON.stringify(previous.sourceCells)===JSON.stringify(row))return;throw new Error(projectName+" inventory schema: conflicting duplicate unit code "+code); }
     items.set(code, {
       code, price, area: valueAt(row, columns.area), floor: valueAt(row, columns.floor), status, project: projectName,
       type: typeColumn >= 0 ? valueAt(row, typeColumn + 1) : "",
