@@ -24,7 +24,7 @@ const layoutByProject: Record<string, Layout> = {
 };
 const defaultColumnNames: Record<ColumnKey, string[]> = {
   code: ["unitcode", "unit", "code", "unitid", "unitnumber", "كودالوحدة", "كودالوحده", "رقمالوحدة", "الوحدة"],
-  price: ["totalprice", "totalunitprice", "totalunit", "totalsellingprice", "totalcontractprice", "إجماليالسعر", "اجماليالسعر", "سعرالوحدةالكلي"],
+  price: ["totalprice", "totalunitprice", "totalunit", "totalsellingprice", "إجماليالسعر", "اجماليالسعر", "سعرالوحدةالكلي"],
   area: ["grossarea", "grossareasqm", "bua", "area", "areasqm", "unitarea", "المساحة", "المساحةالإجمالية", "المساحةالاجمالية"],
   floor: ["floorno", "floor", "floornumber", "الطابق", "الدور"],
   status: ["status", "availability", "availabilitystatus", "unitstatus", "الحالة", "حالةالوحدة", "حالةالاتاحة"]
@@ -41,7 +41,7 @@ export function getColumns(projectName: string, headers: string[]): Record<Colum
     // Original Price, After Discount, Contract Price or the per-metre rate.
     const vidaSelling = ["vida","aqmar"].includes(normalizedName)&&key==="price"
       ? headers.flatMap((h,i)=>normalize(h)==="totalsellingprice"?[i]:[]) : [];
-    const matches = vidaSelling.length ? vidaSelling : normalizedName==="vida"&&key==="price" ? [] : exact.length ? exact : normalizedName==="aqmar"&&key==="price" ? [] : aliases;
+    const matches = vidaSelling.length ? vidaSelling : exact.length ? exact : ["vida","aqmar"].includes(normalizedName)&&key==="price" ? [] : aliases;
     if (matches.length > 1) throw new Error("Ambiguous inventory header for " + key + ". No price was guessed.");
     columns[key] = matches[0] ?? -1;
   }
