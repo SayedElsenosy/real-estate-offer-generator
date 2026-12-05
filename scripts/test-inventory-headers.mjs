@@ -13,7 +13,9 @@ for(const [name,headers,columns] of cases){
  assert.deepEqual(requireInventoryColumns(name,headers),columns,name);
  const result=detectInventoryHeader(name,[["Inventory report"],[],headers,["A1",100]]);
  assert.equal(result.index,2,name);assert.deepEqual(result.columns,columns,name);
- assert.throws(()=>detectInventoryHeader(name,[headers,headers]),/multiple possible header rows/);
+ assert.equal(detectInventoryHeader(name,[headers,headers]).index,1);
+ assert.throws(()=>detectInventoryHeader(name,[headers,["different section"],headers]),/multiple possible header rows/);
+ assert.throws(()=>detectInventoryHeader(name,[headers,["",...headers]]),/multiple possible header rows/);
  const noPrice=headers.filter((_,i)=>i!==columns.price);
  assert.throws(()=>detectInventoryHeader(name,[noPrice]),/inventory schema/);
 }
@@ -30,3 +32,7 @@ for(const p of ["excel-inventory","sheets"]){
  assert.match(code,/conflicting duplicate/);
 }
 console.log("PASS inventory headers: all five live schemas, aliases, shifted rows, no price guessing, duplicates rejected when conflicting");
+
+const vidaSummary=cases[4][1];const vidaDetail=[...vidaSummary,"Contract Price","Reservation Date","EOI NU","Client Name","Payment plan","Contract Type"];vidaDetail[0]="Sr";vidaDetail[17]="Garage price (+/- Club Fees)";
+assert.equal(detectInventoryHeader("Vida",[vidaSummary,vidaDetail,["1","TYPE 3"]]).index,1);
+assert.deepEqual(detectInventoryHeader("Vida",[vidaSummary,vidaDetail]).columns,cases[4][2]);

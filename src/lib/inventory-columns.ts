@@ -72,6 +72,10 @@ export function detectInventoryHeader(projectName:string,source:readonly (readon
   try{candidates.push({index,headers,columns:requireInventoryColumns(projectName,headers)});}
   catch(e){if(!reason||String(e).includes("Ambiguous"))reason=e instanceof Error?e.message:String(e);}
  }
- if(candidates.length!==1)throw new Error(projectName+" inventory schema: "+(candidates.length>1?"multiple possible header rows":reason||"no complete header found")+". No price was guessed.");
- return candidates[0];
+ if(!candidates.length)throw new Error(projectName+" inventory schema: "+(reason||"no complete header found")+". No price was guessed.");
+ // Some workbooks have consecutive summary/detail headings. Permit only
+ // adjacent headers with exactly the same authoritative field positions.
+ const first=candidates[0];
+ if(candidates.some((c,i)=>c.index!==first.index+i||Object.keys(first.columns).some(k=>c.columns[k as ColumnKey]!==first.columns[k as ColumnKey])))throw new Error(projectName+" inventory schema: multiple possible header rows. No price was guessed.");
+ return candidates[candidates.length-1];
 }
