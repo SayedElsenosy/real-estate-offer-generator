@@ -1,4 +1,4 @@
-import {normalize,requireInventoryColumns,inventoryReadRange} from "@/lib/inventory-columns";
+import {normalize,detectInventoryHeader,inventoryReadRange} from "@/lib/inventory-columns";
 import { readGoogleAccount, saveGoogleAccessToken } from "@/lib/public-data";
 import { getExcelInventory } from "@/lib/excel-inventory";
 import { kawnRowBelongs } from "@/lib/kawn-inventory-scope";
@@ -149,10 +149,9 @@ export async function getLiveInventory(
     throw new Error("Google Sheets returned HTTP " + response.status);
   }
   const result = await response.json() as { values?: (string | number)[][] };
-  const [headersRaw, ...rows] = result.values || [];
-  if (!headersRaw || !rows.some(row => row.some(cell => String(cell ?? "").trim()))) return [];
-  const headers = headersRaw.map(String);
-  const columns = requireInventoryColumns(projectName, headers);
+  const source=result.values||[];
+  const {index,headers,columns}=detectInventoryHeader(projectName,source);
+  const rows=source.slice(index+1);
   const typeColumn = unitTypeColumnForProject(headers,projectName);
   const kawnProjectColumn = projectName.trim().toLowerCase()==="kawn" ? headers.findIndex(h=>["project","projectname","المشروع"].includes(normalize(h))) : -1;
   const unique = new Map<string, InventoryUnit>();
@@ -168,11 +167,13 @@ export async function getLiveInventory(
     const status = cell(columns.status);
     if (!status) continue;
     const identity = JSON.stringify([code, cell(columns.floor)]);
-    if (unique.has(identity)) throw new Error("Duplicate inventory unit and floor: " + code);
+    const sourceCells=Array.from(row,v=>String(v??"").trim());
+    const previous=unique.get(identity);
+    if(previous){if(JSON.stringify(previous.sourceCells)===JSON.stringify(sourceCells))continue;throw new Error(projectName+" inventory schema: conflicting duplicate unit and floor "+code); }
     unique.set(identity, {
       code, price: rawPrice, area: cell(columns.area), floor: cell(columns.floor),
       status, project: projectName, type: cell(typeColumn),
-      sourceHeaders: headers, sourceCells: row.map(v => String(v??"").trim())
+      sourceHeaders: headers, sourceCells
     });
   }
   return [...unique.values()];

@@ -1,13 +1,10 @@
+import {detectInventoryHeader} from "@/lib/inventory-columns";
 import { readXlsxRows } from "@/lib/xlsx-values";
 import type { InventoryUnit } from "@/lib/sheets";
 import { unitTypeColumnForProject } from "@/lib/unit-type";
 import { getCairoFoodPricing } from "@/lib/cairo-food-pricing";
 
 const MAX_XLSX_BYTES = 10 * 1024 * 1024;
-
-function normalize(value: string) {
-  return value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, "");
-}
 
 function valueAt(row: string[], column: number): string {
   return (row[column - 1] || "").trim();
@@ -92,39 +89,18 @@ export async function getExcelInventory(
     throw new Error("Google Drive did not return a valid supported XLSX file.");
 
   const rows = await readXlsxRows(bytes, tab);
-  if (!rows.slice(1).some(row => row.some(cell => String(cell ?? "").trim()))) return [];
-  const headings = rows[0] || [];
-  const columnNamed = (label: string | string[]): number => {
-    const aliases = (Array.isArray(label) ? label : [label]).map(normalize);
-    const found: number[] = [];
-    for (let i = 1; i <= headings.length; i++) {
-      if (aliases.includes(normalize(valueAt(headings, i)))) found.push(i);
-    }
-    if (found.length !== 1)
-      throw new Error("Cairo Plaza Excel header " + aliases.join("/") +
-        " missing or ambiguous. Price and availability cannot be guessed.");
-    return found[0];
-  };
-  // The native XLSX Sheet1 uses "Column 1" at A1 for Unit Codes.
-  // Google Drive's CSV preview adds a synthetic leading row-index column
-  // which does NOT exist in the native Excel worksheet.
-  const columns = {
-    code: columnNamed(["column1", "unitcode"]),
-    area: columnNamed("grossareasqm"),
-    floor: columnNamed("floornumber"),
-    status: columnNamed("availabilitystatus"),
-    price: columnNamed("totalprice")
-  };
-
+  const {index,headers:headings,columns:resolved}=detectInventoryHeader(projectName,rows);
+  const columns={code:resolved.code+1,area:resolved.area+1,floor:resolved.floor+1,status:resolved.status+1,price:resolved.price+1};
   const typeColumn = unitTypeColumnForProject(headings,projectName);
   const items = new Map<string, InventoryUnit>();
-  rows.slice(1).forEach(row => {
+  rows.slice(index+1).forEach(row => {
     const code = valueAt(row, columns.code);
     const price = valueAt(row, columns.price);
     const status = valueAt(row, columns.status);
     const numericPrice = Number(price.replace(/[,\s]/g, ""));
     if (!code || !status || !Number.isFinite(numericPrice) || numericPrice <= 0) return;
-    if (items.has(code)) throw new Error("Duplicate Cairo Plaza Unit Code: " + code);
+    const previous=items.get(code);
+    if(previous){if(JSON.stringify(previous.sourceCells)===JSON.stringify(row))return;throw new Error(projectName+" inventory schema: conflicting duplicate unit code "+code); }
     items.set(code, {
       code, price, area: valueAt(row, columns.area), floor: valueAt(row, columns.floor), status, project: projectName,
       type: typeColumn >= 0 ? valueAt(row, typeColumn + 1) : "",

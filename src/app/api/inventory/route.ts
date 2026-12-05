@@ -1,4 +1,4 @@
-import {observeInventory} from "@/lib/activity-store";
+import {observeInventory,recordInventorySchema} from "@/lib/activity-store";
 import { NextRequest, NextResponse } from "next/server";
 import { readPublicProject } from "@/lib/public-data";
 import { currentUser } from "@/lib/guards";
@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
     const { units: sourceUnits, lastReadAt } = await getRecentInventory(
       user.id, project.spreadsheetId, project.sheetRange, project.name
     );
+    if(sourceUnits[0]?.sourceHeaders)await recordInventorySchema(id,sourceUnits[0].sourceHeaders);
     await observeInventory(id,JSON.stringify([project.spreadsheetId,project.sheetRange]),lastReadAt,sourceUnits);
     // Keep complete sheet rows server-side, where they are needed only
     // after a unit is selected. Avoid large polling payloads and leaking
@@ -52,6 +53,7 @@ export async function GET(req: NextRequest) {
       return new Response(null, {status:304, headers});
     return NextResponse.json(payload, {headers});
   } catch (error) {
+    if(error instanceof Error&&error.message.includes(" inventory schema:"))await recordInventorySchema(id);
     return NextResponse.json({
       units: [], error: error instanceof Error ? error.message : "Inventory fetch failed"
     }, {status:502, headers: NO_STORE});
