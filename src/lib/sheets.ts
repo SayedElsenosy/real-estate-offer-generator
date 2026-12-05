@@ -1,4 +1,4 @@
-import {normalize,requireInventoryColumns,inventoryReadRange} from "@/lib/inventory-columns";
+import {normalize,detectInventoryHeader,inventoryReadRange} from "@/lib/inventory-columns";
 import { readGoogleAccount, saveGoogleAccessToken } from "@/lib/public-data";
 import { getExcelInventory } from "@/lib/excel-inventory";
 import { kawnRowBelongs } from "@/lib/kawn-inventory-scope";
@@ -149,10 +149,9 @@ export async function getLiveInventory(
     throw new Error("Google Sheets returned HTTP " + response.status);
   }
   const result = await response.json() as { values?: (string | number)[][] };
-  const [headersRaw, ...rows] = result.values || [];
-  if (!headersRaw || !rows.some(row => row.some(cell => String(cell ?? "").trim()))) return [];
-  const headers = headersRaw.map(String);
-  const columns = requireInventoryColumns(projectName, headers);
+  const source=result.values||[];
+  const {index,headers,columns}=detectInventoryHeader(projectName,source);
+  const rows=source.slice(index+1);
   const typeColumn = unitTypeColumnForProject(headers,projectName);
   const kawnProjectColumn = projectName.trim().toLowerCase()==="kawn" ? headers.findIndex(h=>["project","projectname","المشروع"].includes(normalize(h))) : -1;
   const unique = new Map<string, InventoryUnit>();
