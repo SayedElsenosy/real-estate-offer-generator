@@ -20,6 +20,21 @@ async function record(rows:Metric[]){
  ON CONFLICT(day,metric,project_id,dimension,value) DO UPDATE SET total=atelier_usage_daily.total+EXCLUDED.total`,[JSON.stringify(rows)]);}catch{console.warn("atelier analytics unavailable");}
 }
 const m=(metric:string,project_id="",dimension="",value=""):Metric=>({metric,project_id,dimension,value});
+// Schema-only health telemetry: no unit data, source names, or study events.
+const schemaSeen=new Map<string,string>();
+export async function recordInventorySchema(projectId:string,headers?:string[]){
+ try{
+ const state=headers?"ok:"+Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(headers)))).slice(0,12),b=>b.toString(16).padStart(2,"0")).join(""):"invalid";
+ const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const key=day+"|"+state;
+ if(schemaSeen.get(projectId)===key)return;
+ await sql().query(`INSERT INTO atelier_usage_daily(day,metric,project_id,dimension,value,total)
+ VALUES((now() AT TIME ZONE 'Africa/Cairo')::date,'inventory_schema',$1,'schema',$2,1)
+ ON CONFLICT(day,metric,project_id,dimension,value) DO NOTHING`,[projectId,state]);
+ schemaSeen.set(projectId,key);
+ if(schemaSeen.size>100)schemaSeen.delete(schemaSeen.keys().next().value!);
+ }catch{console.warn("inventory schema monitoring unavailable");}
+}
 export async function recordOffer(projectId:string,unit:{type?:string;area:string;code:string;floor:string},plans:{id:string;name:string}[]){
  await record([m("offer",projectId),m("offer",projectId,"unit",unit.code.slice(0,100)+" · "+unit.floor.slice(0,50)),m("offer",projectId,"activity",(unit.type||"unknown").slice(0,80)),m("offer",projectId,"area",areaBand(Number(unit.area.replace(/[,\s]/g,"")))),...plans.map(p=>m("offer",projectId,"plan",p.name.slice(0,120)))]);
 }
