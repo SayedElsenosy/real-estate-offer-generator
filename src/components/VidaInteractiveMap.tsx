@@ -2,6 +2,8 @@
 
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
+import {unitKey} from "@/lib/unit-code";
+import {isAvailable} from "@/lib/availability";
 import {inventoryMapState} from "@/lib/inventory-map-state";
 import {useLanguage} from "@/components/LanguageProvider";
 import {UnitSourceDetails} from "@/components/UnitSourceDetails";
@@ -26,7 +28,8 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
  const [phase,setPhase]=useState<1|2>(1);
  const [building,setBuilding]=useState(1);
  const [floor,setFloor]=useState("");
- const [selected,setSelected]=useState<Unit|null>(null);
+ const [selection,setSelected]=useState<{code:string;floor:string}|null>(null);
+ const [availableOnly,setAvailableOnly]=useState(false);
  const [location,setLocation]=useState<Location|null>(null);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
@@ -35,16 +38,31 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
    const counts=new Map<number,number>();
    for(const u of units){
      const no=codeParts(u.code)?.building;
-     if(no)counts.set(no,(counts.get(no)||0)+1);
+     if(no&&isAvailable(u.status))counts.set(no,(counts.get(no)||0)+1);
    }
    return counts;
  },[units]);
  const buildingUnits=useMemo(()=>units.filter(u=>codeParts(u.code)?.building===building),[units,building]);
- const floors=useMemo(()=>[...new Set(buildingUnits.map(u=>u.floor))].sort(natural),[buildingUnits]);
- const shown=useMemo(()=>buildingUnits.filter(u=>!floor||u.floor===floor)
-   .sort((a,b)=>natural(a.code,b.code)),[buildingUnits,floor]);
+ const visibleUnits=useMemo(()=>availableOnly?buildingUnits.filter(u=>isAvailable(u.status)):buildingUnits,[availableOnly,buildingUnits]);
+ const floors=useMemo(()=>[...new Set(visibleUnits.map(u=>u.floor))].sort(natural),[visibleUnits]);
+ const shown=useMemo(()=>{
+   const seen=new Set<string>();
+   return visibleUnits.filter(u=>{
+     if(floor&&u.floor!==floor)return false;
+     const key=JSON.stringify([unitKey(u.code),u.floor]);
+     if(seen.has(key))return false;
+     seen.add(key);return true;
+   }).sort((a,b)=>natural(a.code,b.code));
+ },[visibleUnits,floor]);
  const buildingPhase:1|2|3=building<=18?1:building<=31?2:3;
- const selectedUnitKey=selected?.code+"|"+selected?.floor;
+ const matches=selection?buildingUnits.filter(u=>unitKey(u.code)===unitKey(selection.code)&&u.floor===selection.floor):[];
+ const selected=matches.length===1?matches[0]:null;
+ const selectedUnitKey=selected?JSON.stringify([selected.code,selected.floor]):"";
+ const priceFormat=new Intl.NumberFormat(language==="ar"?"ar-EG":"en-EG",{style:"currency",currency:"EGP",maximumFractionDigits:2});
+ function priceLabel(price:string){
+   const value=Number(price);
+   return value>0&&Number.isFinite(value)?priceFormat.format(value):"—";
+ }
  useEffect(()=>{setFloor("");setSelected(null);setLocation(null);setError("");},[building]);
  useEffect(()=>{
    if(!selected){setLocation(null);setLoading(false);return;}
@@ -93,7 +111,7 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
          availableByBuilding={countByBuilding}/>
        <div style={{minWidth:0}}>
          <h3>{t("Building","المبنى")} {building}</h3>
-         <p className="muted">{t("Phase","المرحلة")} {buildingPhase} · {buildingUnits.length} {t("units","وحدة")}</p>
+         <p className="muted">{t("Phase","المرحلة")} {buildingPhase} · {buildingUnits.length} {t("listed units","وحدة في القائمة")} · {countByBuilding.get(building)||0} {t("available","متاحة")}</p>
          {buildingPhase===3&&<div className="notice" role="status">
            {t("Phase 3 buildings 32–42 appear on the original masterplan, but their approved unit brochures have not been supplied. No floor position will be invented.",
              "مباني المرحلة الثالثة من 32 إلى 42 موجودة بالصورة، لكن مخططاتها التفصيلية المعتمدة لم تصل. مش هنحدد مكان وحدة بالتخمين.")}
@@ -107,14 +125,18 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
              onClick={()=>{setFloor(name);setSelected(null);}}>{name}</button>)}
          </div>
          <h3 style={{marginTop:18}}>{t("Units on selected floor","وحدات الدور المحدد")} ({shown.length})</h3>
+         <label style={{display:"inline-flex",alignItems:"center",gap:8}}>
+           <input type="checkbox" checked={availableOnly} onChange={e=>{setAvailableOnly(e.target.checked);setFloor("");setSelected(null);}}/>
+           {t("Available only","المتاح فقط")}
+         </label>
          <div style={{maxHeight:325,overflowY:"auto",display:"grid",gap:7,marginTop:10}}>
            {shown.map(u=><button type="button" key={u.code+"|"+u.floor}
              aria-pressed={selected?.code===u.code&&selected.floor===u.floor}
              className={"unit"+(selected?.code===u.code&&selected.floor===u.floor?" active":"")}
              style={{textAlign:"start",padding:"11px 12px"}}
-             onClick={()=>{setSelected(u);setLocation(null);}}>
+             onClick={()=>{if(selected?.code===u.code&&selected.floor===u.floor)return;setLocation(null);setSelected({code:u.code,floor:u.floor});}}>
              <span><b>{u.code}</b><small>{u.floor} · {u.type||"—"} · {u.area||"—"} m²</small></span>
-             <span><small style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:9,height:9,borderRadius:"50%",background:inventoryMapState(u.status)==="reserved"?"#efb954":inventoryMapState(u.status)==="available"?"#32a56f":"#94a3b8"}}/>{inventoryMapState(u.status)==="reserved"?t("Reserved","محجوزة"):u.status}</small></span>
+             <span><small style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:9,height:9,borderRadius:"50%",background:inventoryMapState(u.status)==="reserved"?"#efb954":inventoryMapState(u.status)==="available"?"#32a56f":"#94a3b8"}}/>{inventoryMapState(u.status)==="reserved"?t("Reserved","محجوزة"):u.status}</small>{isAvailable(u.status)&&<small>{priceLabel(u.price)}</small>}</span>
            </button>)}
            {!shown.length&&<p className="muted">{t("No live-sheet units were found for this building and floor.",
              "مفيش وحدات ظاهرة في الشيت الحالي للمبنى والدور المحددين.")}</p>}
@@ -122,9 +144,14 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
        </div>
      </div>
    </section>
+   {matches.length>1&&<p className="notice" role="status">{t("This unit code is duplicated on this floor and cannot be quoted.","كود الوحدة متكرر في الدور ده ومينفعش نطلع له أوفر.")}</p>}
    {selected&&<section className="panel">
      <div className="eyebrow">{t("Selected unit","الوحدة المختارة")}: {selected.code}</div>
      <h2>{t("Unit position inside the building","مكان الوحدة داخل المبنى")}</h2>
+     <p className="muted">{selected.floor} · {selected.area||"—"} m² · {isAvailable(selected.status)?priceLabel(selected.price):selected.status}</p>
+     {isAvailable(selected.status)
+       ?<Link className="btn gold" href={studioLink}>{t("Open this unit in Offer Studio","افتح الوحدة في استوديو الأوفرات")}</Link>
+       :<p className="notice" role="status">{t("This unit is not currently available for an offer.","الوحدة دي مش متاحة لإصدار أوفر حاليًا.")}</p>}
      {loading&&<p className="muted">{t("Checking the original brochure…","جاري التحقق من البروشور الأصلي…")}</p>}
      {error&&<p role="alert">{error}</p>}
      {location?.status==="matched"&&location.brochurePage
@@ -152,9 +179,6 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
                style={{display:"block",maxWidth:"100%",width:"100%",marginTop:10,border:"1px solid #e2e8f0",borderRadius:10}}/>
            </div>
          </div>
-         <div style={{marginTop:15}}><Link className="btn gold" href={studioLink}>
-           {t("Create offer with masterplan and original unit drawing",
-              "إصدار أوفر بالمخطط العام ورسم الوحدة الأصلي")}</Link></div>
        </>
        :location&&<div className="notice" role="status">
          {t("This unit's exact brochure drawing needs review: ",
