@@ -1,3 +1,4 @@
+import {catalogSchedule,catalogSnapshot} from "@/lib/broker-catalog";
 import {recordStudy} from "@/lib/usage-study";
 import {recordOffer} from "@/lib/activity-store";
 import { NextResponse } from "next/server";
@@ -39,13 +40,13 @@ function trustedLogo(url: string | null): string | null {
     return parsed.protocol === "https:" && (allowed.includes(parsed.hostname.toLowerCase()) || parsed.hostname.toLowerCase().endsWith(".fbcdn.net")) ? url : null;
   } catch { return null; }
 }
-export async function issueOffer(req:Request,broker?:{userId:string;day:string;hash:string}) {
+export async function issueOffer(req:Request,broker?:{userId:string;day:string;hash?:string;catalog?:boolean}) {
   const access=broker?null:await currentUserWithAccess();
   const user = broker ? {id:broker.userId} : access?.user;
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { projectId, unitCode, unitFloor, planIds, language } = inputSchema.parse(await req.json());
-    if(broker && (projectId!==CAIRO_PLAZA_PROJECT_ID || planIds.length!==1 || language!=="ar"))return NextResponse.json({error:"Invalid broker scope"},{status:403});
+    if(broker && ((!broker.catalog&&projectId!==CAIRO_PLAZA_PROJECT_ID) || planIds.length!==1 || language!=="ar"))return NextResponse.json({error:"Invalid broker scope"},{status:403});
     const project = await readPublicProject(projectId, unitFloor);
     if (!project?.spreadsheetId) return NextResponse.json({ error: "Project inventory is not connected" }, { status: 409 });
     const { units } = await getRecentInventory(user.id, project.spreadsheetId, project.sheetRange, project.name, true);
@@ -59,14 +60,19 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const uniquePlanIds = [...new Set(planIds)];
     if (uniquePlanIds.length !== planIds.length) return NextResponse.json({ error: "Duplicate plan selection" }, { status: 400 });
     const plans = await readOfferPlans(projectId, uniquePlanIds);
-    if (plans.length !== uniquePlanIds.length || (broker && !eligibleBrokerPlan(plans[0]))) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
+    if (plans.length !== uniquePlanIds.length || (broker && !broker.catalog && !eligibleBrokerPlan(plans[0]))) return NextResponse.json({ error: "Invalid payment plan" }, { status: 400 });
     const date = broker ? brokerDate(broker.day) : new Date();
-    const brokerScheduleResult = broker ? brokerSchedule(unit,plans[0],date) : null;
+    const legacyBrokerSchedule = broker && !broker.catalog ? brokerSchedule(unit,plans[0],date) : null;
+    const brokerScheduleResult = broker?.catalog ? catalogSchedule(projectId,unit,plans[0],date) : legacyBrokerSchedule;
     const schedules = brokerScheduleResult ? [brokerScheduleResult] : plans.map(plan => projectId==="vida" && isVidaWorkbookPlanId(plan.id)
       ? calculateVidaWorkbookSchedule(unit.price,plan.id,date)
       : brokerSchedule(unit,plan,date));
-    if(broker && (!brokerScheduleResult || await brokerHash(await brokerSnapshot(unit,plans[0],brokerScheduleResult))!==broker.hash))
+    const catalog=broker?.catalog&&brokerScheduleResult
+      ?await catalogSnapshot(projectId,project.name,unit,plans[0],date,brokerScheduleResult):null;
+    if(broker && (broker.catalog ? (!catalog || (broker.hash&&catalog.snapshotHash!==broker.hash)) :
+      (!legacyBrokerSchedule || await brokerHash(await brokerSnapshot(unit,plans[0],legacyBrokerSchedule))!==broker.hash)))
       return NextResponse.json({error:"Offer changed or unavailable"},{status:409});
+    const validatedHash=catalog?.snapshotHash??broker?.hash;
     const match = project.floorPlans.find(f => f.floor === unit.floor && f.reviewStatus === "APPROVED" &&
       (projectId !== CAIRO_PLAZA_PROJECT_ID || hasAuthoritativeCairoDwgSource(f)));
     const rawShapes = match?.shapes as { unitCode: string; d: string }[] | undefined;
@@ -107,8 +113,8 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     if (req.headers.get("accept")?.includes("application/json")) {
       if(!broker)await recordOffer(projectId,unit,plans);
       await recordStudy(req,"pdf_prepared",access,undefined,Boolean(broker),projectId);
-      return NextResponse.json({ offer: common, language }, {
-        headers: { "Cache-Control": "private, no-store", ...(broker?{"x-offer-snapshot-sha256":broker.hash}:{}) }
+      return NextResponse.json({ offer: common, language, ...(catalog?{broker:catalog}:{}) }, {
+        headers: { "Cache-Control": "private, no-store", ...(validatedHash?{"x-offer-snapshot-sha256":validatedHash}:{}) }
       });
     }
     const pdfBytes = language==="ar"
@@ -121,7 +127,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const safeCode = unit.code.replace(/[^a-z0-9_-]/gi, "_");
     return new Response(new Uint8Array(pdfBytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + (language==="ar"?"Arabic-Offer-":"Offer-") + safeCode + '.pdf"',
-        "Cache-Control": "no-store", ...(broker?{"x-offer-snapshot-sha256":broker.hash}:{}) }
+        "Cache-Control": "no-store", ...(validatedHash?{"x-offer-snapshot-sha256":validatedHash}:{}) }
     });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not issue offer" }, { status: 400 });

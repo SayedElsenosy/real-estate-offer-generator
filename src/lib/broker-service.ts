@@ -19,7 +19,8 @@ export function brokerDate(day:string){
 export async function brokerUser(req:Request){
  const received=req.headers.get("authorization")||"";
  if(!received.startsWith("Bearer ")||received.length>8192)return null;
- const senderRoute=/^\/api\/broker\/v1\/(inventory|plans|offer)\/?$/.test(new URL(req.url).pathname);
+ const path=new URL(req.url).pathname;
+ const senderRoute=/^\/api\/broker\/(?:v1\/(?:inventory|plans|offer)|v2\/(?:catalog|offer))\/?$/.test(path);
  if(!(senderRoute&&await verifySenderToken(received.slice(7)))&&!await verifyBrokerIdentity(received.slice(7)))return null;
  const email=process.env.BROKER_INVENTORY_EMAIL||sharedOwnerEmail();
  return email?readSharedOwner(email):null;
