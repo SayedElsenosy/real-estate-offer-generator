@@ -1,3 +1,4 @@
+import {getBrochureOfferArtwork} from "@/lib/brochure-offer-assets";
 import {catalogSchedule,catalogSnapshot} from "@/lib/broker-catalog";
 import {recordStudy} from "@/lib/usage-study";
 import {recordOffer} from "@/lib/activity-store";
@@ -95,7 +96,10 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const vidaArtwork=projectId==="vida"?await getVidaOfferArtwork(user.id):null;
     const vidaDetails=projectId==="vida"?vidaOfferDetails(unit):null;
     const vidaDrawing = projectId==="vida" ? await getVidaPdfDrawing(user.id,unit) : null;
-    const aqmarDrawing=projectId==="aqmar"?await getAqmarPdfDrawing(user.id,unit):null;
+    const [aqmarDrawing,brochureArtwork]=await Promise.all([
+      projectId==="aqmar"?getAqmarPdfDrawing(user.id,unit):null,
+      getBrochureOfferArtwork(user.id,projectId)
+    ]);
     const cairoPremium=projectId===CAIRO_PLAZA_PROJECT_ID;
     const cairoArtwork=cairoPremium?await getCairoPremiumArtwork(user.id):null;
     // Workers-safe PDF engine. The former renderer relied on a Node URL/file
@@ -106,7 +110,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     const common = {
       company: project.companyName, logoUrl: trustedLogo(project.logoUrl),
       project: project.name, unit: offerUnit, issuedAt, floor: geometry, location, nasaLocation, kawnLocation, vidaDrawing,
-      vidaArtwork,vidaDetails,kawnArtwork,aqmarDrawing,cairoPremium,cairoArtwork,schedules
+      vidaArtwork,vidaDetails,kawnArtwork,aqmarDrawing,brochureArtwork,cairoPremium,cairoArtwork,schedules
     };
     // The studio renders its PDF locally. Prices, availability and financial
     // schedules still come exclusively from the authenticated server checks.

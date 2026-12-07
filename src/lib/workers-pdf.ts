@@ -1,3 +1,4 @@
+import {createBrochureBrandedOffer,type BrochureArtwork} from "@/lib/brochure-branded-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont, type PDFImage } from "pdf-lib";
 import Decimal from "decimal.js";
 import { formatOfferMoney } from "@/lib/offer-money";
@@ -23,7 +24,7 @@ import type { KawnOfferLocation } from "@/lib/kawn-offer-location";
 export type Props = { company:string; logoUrl?:string|null; project:string; unit:InventoryUnit; issuedAt:string;
   floor:FloorGeometry; location?:PdfUnitLocation|null; nasaLocation?:NasaOfferLocation|null; kawnLocation?:KawnOfferLocation|null; kawnArtwork?:KawnOfferArtwork|null;
   aqmarDrawing?:AqmarPdfDrawing|null; vidaDrawing?:VidaPdfDrawing|null; vidaArtwork?:VidaOfferArtwork|null; vidaDetails?:VidaOfferDetails|null; cairoPremium?:boolean; cairoArtwork?:CairoPremiumArtwork|null;
-  schedules:OfferSchedule[] };
+  brochureArtwork?:BrochureArtwork|null; schedules:OfferSchedule[] };
 const W=595.28,H=841.89, LEFT=43,RIGHT=W-43;
 const navy=rgb(0.09,0.16,0.26), gold=rgb(0.70,0.53,0.29), gray=rgb(0.47,0.55,0.64),
   pale=rgb(0.94,0.96,0.98), white=rgb(1,1,1), line=rgb(0.88,0.91,0.94);
@@ -158,7 +159,7 @@ export async function drawKawnPdfLocation(pdf:PDFDocument,page:PDFPage,plan:Kawn
  if(plan.outline)page.drawSvgPath(plan.outline,{x:x-vx*scale,y:y+h+vy*scale,scale,color:rgb(.96,.74,.33),opacity:.65,borderColor:rgb(.54,.31,.08),borderWidth:.6});
 }
 
-export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,aqmarDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules}:Props):Promise<Uint8Array> {
+export async function createPropertyOfferPdf({company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,aqmarDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,brochureArtwork,schedules}:Props):Promise<Uint8Array> {
   const pdf=await PDFDocument.create();
   const regular=await pdf.embedFont(StandardFonts.Helvetica);
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -167,6 +168,7 @@ export async function createPropertyOfferPdf({company,logoUrl,project,unit,issue
   pdf.setSubject("Live real estate offer; not stored by Offer Atelier");
   pdf.setAuthor(printable(company,"Offer Atelier"));
   pdf.setProducer("Offer Atelier / Cloudflare Workers");
+  if(brochureArtwork)return createBrochureBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,nasaLocation,aqmarDrawing,brochureArtwork,schedules},{latin:regular,latinBold:bold});
   if(vidaArtwork)return createVidaBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,vidaArtwork,vidaDetails,cairoPremium,cairoArtwork,kawnArtwork,schedules},{latin:regular,latinBold:bold});
   if(kawnArtwork)return createKawnBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules},{latin:regular,latinBold:bold});
   if(cairoPremium){

@@ -1,3 +1,4 @@
+import {createBrochureBrandedOffer} from "@/lib/brochure-branded-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont, type PDFImage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import {createVidaBrandedOffer} from "@/lib/vida-branded-pdf";
@@ -99,7 +100,7 @@ function payRow(page:PDFPage,i:number,
   en(page,amount(payment.amount),LEFT+13,y-2,f.latinBold,10.5,ink);
 }
 export async function createArabicOfferPdf({
-  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,aqmarDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,schedules
+  company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,aqmarDrawing,cairoPremium,cairoArtwork,kawnArtwork,vidaArtwork,vidaDetails,brochureArtwork,schedules
 }:Props):Promise<Uint8Array>{
   const pdf=await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -114,6 +115,7 @@ export async function createArabicOfferPdf({
   pdf.setAuthor(company);
   pdf.setSubject("عرض سعر وحدة باللغة العربية");
   pdf.setProducer("Offer Atelier / Cloudflare Workers");
+  if(brochureArtwork)return createBrochureBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,nasaLocation,aqmarDrawing,brochureArtwork,schedules},f);
   if(vidaArtwork)return createVidaBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,vidaArtwork,vidaDetails,cairoPremium,cairoArtwork,kawnArtwork,schedules},f);
   if(kawnArtwork)return createKawnBrandedOffer(pdf,{company,logoUrl,project,unit,issuedAt,floor,location,nasaLocation,kawnLocation,vidaDrawing,cairoPremium,cairoArtwork,kawnArtwork,schedules},f);
   if(cairoPremium){
