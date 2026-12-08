@@ -17,22 +17,27 @@ const publishedAssets:Record<Project,{intro:Asset;end:Asset}>={
 const limit=1_500_000;
 const hex=(bytes:ArrayBuffer)=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
 async function part(token:string,id:string,asset:Asset){
- const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",{
-   headers:{Authorization:"Bearer "+token},cache:"no-store",signal:AbortSignal.timeout(12000),redirect:"error"
- });
- if(!response.ok||Number(response.headers.get("content-length")||0)>limit||!response.body)throw Error("Original offer brochure unavailable");
- const reader=response.body.getReader(),chunks:Uint8Array[]=[];let length=0;
- try{
-  for(;;){
-   const next=await reader.read();if(next.done)break;
-   length+=next.value.length;if(length>limit){await reader.cancel();throw Error("Original offer brochure is too large");}chunks.push(next.value);
+ const origin="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media";
+ let url=origin;
+ for(let hop=0;hop<4;hop++){
+  const response=await fetch(url,{headers:url===origin?{Authorization:"Bearer "+token}:{},cache:"no-store",signal:AbortSignal.timeout(12000),redirect:"manual"});
+  if(response.status>=300&&response.status<400){
+   const location=response.headers.get("location");
+   if(!location)throw Error("Original offer brochure unavailable");
+   const next=new URL(location,url);
+   if(next.protocol!=="https:"||next.username||next.password||!["google.com","googleapis.com","googleusercontent.com"].some(h=>next.hostname===h||next.hostname.endsWith("."+h)))throw Error("Original offer brochure unavailable");
+   url=next.href;
+   continue;
   }
- }finally{reader.releaseLock();}
- const bytes=new Uint8Array(length);let i=0;for(const chunk of chunks){bytes.set(chunk,i);i+=chunk.length;}
- if(length<100||String.fromCharCode(...bytes.subarray(0,5))!=="%PDF-"||hex(await crypto.subtle.digest("SHA-256",bytes))!==asset.sha256)
-  throw Error("Original offer brochure did not pass integrity checks");
- let s="";for(i=0;i<length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
- return btoa(s);
+  if(!response.ok||Number(response.headers.get("content-length")||0)>limit)throw Error("Original offer brochure unavailable");
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(bytes.length<100||bytes.length>limit||String.fromCharCode(...bytes.subarray(0,5))!=="%PDF-"||hex(await crypto.subtle.digest("SHA-256",bytes))!==asset.sha256)
+   throw Error("Original offer brochure did not pass integrity checks");
+  let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(s);
+ }
+ throw Error("Original offer brochure unavailable");
+
 }
 export async function getBrochureOfferArtwork(userId:string,project:string):Promise<BrochureArtwork|null>{
  if(project!=="aqmar"&&project!=="nasa")return null;
