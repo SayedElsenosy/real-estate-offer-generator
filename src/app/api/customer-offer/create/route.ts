@@ -1,3 +1,4 @@
+import {markAccountActivity} from "@/lib/workspace-account";
 import {recordStudy} from "@/lib/usage-study";
 import {currentUserWithAccess} from "@/lib/guards";
 import {linkInput,createCustomerToken,LINK_DAYS} from "@/lib/customer-link-token";
@@ -13,7 +14,7 @@ export async function POST(req:Request){
  if(!unit||!available||options.length!==input.planIds.length)return Response.json({error:"Unit or selected plans are no longer available"},{status:409,headers});
  const token=await createCustomerToken(input,user.id,secret());
  await recordOffer(input.projectId,unit,options);
- await recordStudy(req,"electronic_offer",access,undefined,false,input.projectId);
+ await Promise.all([recordStudy(req,"electronic_offer",access,undefined,false,input.projectId),markAccountActivity(access.account.id,"made_offer")]);
  return Response.json({path:"/offer#"+token,days:LINK_DAYS},{headers});
  }catch{return Response.json({error:"Unable to create offer link"},{status:400,headers});}
 }

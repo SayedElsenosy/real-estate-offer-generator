@@ -14,8 +14,8 @@ assert.match(css,/\.admin-cpanel \.admin-mobile-toggle\{grid-column:1;grid-row:1
 assert.match(panel,/fetch\("\/api\/projects", \{ method: "PATCH"/);
 assert.match(panel,/fetch\("\/api\/plans", \{method:"POST"/);
 assert.match(panel,/method: "DELETE"/);assert.match(panel,/<FloorPlanEditor key=\{id\}/);assert.match(panel,/<ShareLinkButton \/>/);
-assert.match(page,/if \(!isAdmin\(session.user.email\)\)/);
-assert.match(page,/logout=\{/);assert.match(page,/await signOut/);
+assert.match(page,/if \(account.role !== "admin"\)/);
+assert.match(page,/logout=\{/);assert.match(page,/<AccountLogout\/>/);
 assert.match(frame,/fetch\("\/api\/admin\/analytics\?days="/);
 assert.match(frame,/fetch\("\/api\/inventory\?"/);
 assert.match(frame,/projectSummary\(b.units/);
@@ -24,4 +24,4 @@ assert.match(frame,/customer_open/);assert.match(frame,/customer_contact_click/)
 assert.match(frame,/dir=\{ar\?"rtl":"ltr"\}/);
 assert.match(css,/\.admin-cpanel \[hidden\]\{display:none!important\}/);
 assert.match(css,/\.admin-rail\.is-open/);
-console.log("PASS admin section navigation, real-data overview, preserved configuration actions, OAuth and responsive layout");
+console.log("PASS admin section navigation, real-data overview, preserved configuration actions, role checks and responsive layout");

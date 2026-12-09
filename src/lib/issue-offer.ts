@@ -1,5 +1,6 @@
 import {getBrochureOfferArtwork} from "@/lib/brochure-offer-assets";
 import {catalogSchedule,catalogSnapshot} from "@/lib/broker-catalog";
+import {markAccountActivity} from "@/lib/workspace-account";
 import {recordStudy} from "@/lib/usage-study";
 import {recordOffer} from "@/lib/activity-store";
 import { NextResponse } from "next/server";
@@ -129,6 +130,7 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     await recordOffer(projectId,unit,plans);
     await recordStudy(req,"pdf_prepared",access,undefined,Boolean(broker),projectId);
     const safeCode = unit.code.replace(/[^a-z0-9_-]/gi, "_");
+    if(access?.account) await markAccountActivity(access.account.id,"made_offer");
     return new Response(new Uint8Array(pdfBytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="' + (language==="ar"?"Arabic-Offer-":"Offer-") + safeCode + '.pdf"',
         "Cache-Control": "no-store", ...(validatedHash?{"x-offer-snapshot-sha256":validatedHash}:{}) }

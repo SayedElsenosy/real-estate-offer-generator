@@ -9,6 +9,7 @@ import {InventoryNotifications} from "@/components/InventoryNotifications";
 import {MarketingAdmin} from "@/components/MarketingAdmin";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 
+
 type Plan = { id: string; name: string; downPaymentPct: string; maintenancePct: string; discountPct:string; secondDownPaymentPct:string; secondDownOffsetMonths:number; quarterlyEndAtTerm:boolean; ordinaryInstallmentRebate:string; months: number; startOffsetMonths: number; installmentIntervalMonths: number; deliveryMonths: number | null; deliveryCollectionEnabled: boolean; deliveryCollectionPct: string };
 type Shape = { unitCode: string; d: string };
 type Floor = { id: string; name: string; floor: string | null; viewBox: string; shapes: Shape[] };
@@ -154,13 +155,6 @@ export default function AdminPanel({ email, projects, logout }: { email: string;
     {visited.includes("overview")&&<div hidden={section!=="overview"}><AdminOverview projects={items} onSection={go} onProject={openProject}/></div>}
     {visited.includes("analytics")&&<div hidden={section!=="analytics"}><UsageAnalytics expanded/></div>}
     {visited.includes("marketing")&&<div hidden={section!=="marketing"}><MarketingAdmin projects={items} expanded/></div>}
-    <div hidden={section!=="access"}>
-    <details className="panel" open style={{marginBottom:20}}>
-      <summary style={{cursor:"pointer",fontWeight:700}}>{tr("Private access link for other devices")}</summary>
-      <p className="muted" style={{marginTop:12}}>{tr("Share the private link to open the studio and floor plans on another device without Google sign-in. The link does not grant administrator rights.")}</p>
-      <ShareLinkButton />
-    </details>
-    </div>
     {notice && <div className={"notice" + ((notice.toLowerCase().includes("saved") || notice.startsWith("تم")) ? " good" : "")} style={{marginBottom:20}}>{notice}</div>}
     {projectSection&&<div className="panel admin-project-selector" style={{marginBottom:20}}><div className="between"><div><div className="eyebrow">{tr("ACTIVE PROJECT")}</div><h2 style={{marginTop:10,marginBottom:0}}>{project?.name || tr("No project")}</h2></div>
       <select className="field" style={{maxWidth:300}} value={id} disabled={busy} aria-label={ar?"المشروع الحالي":"Active project"} onChange={e=>selectProject(e.target.value)}>
@@ -278,6 +272,7 @@ export default function AdminPanel({ email, projects, logout }: { email: string;
       </section>
     </div></>}
     <div hidden={section!=="access"} className="admin-config-section">
+      <ShareLinkButton />
       <section className="panel"><div className="eyebrow">{tr("SECURITY RULES")}</div><h2 style={{marginTop:12}}>{tr("Authorized-only processing")}</h2>
         <div className="pitem"><span>Google OAuth</span><b>{tr("Read-only Sheets")}</b></div>
         <div className="pitem"><span>{tr("Administrative changes")}</span><b>{tr("Allowlisted admins")}</b></div>

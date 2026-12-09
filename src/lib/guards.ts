@@ -1,41 +1,18 @@
-import { auth, authReady, isAdmin } from "@/auth";
-import { db } from "@/lib/db";
-import { readSharedOwner } from "@/lib/public-data";
-import { hasSharedAccess, sharedOwnerEmail } from "@/lib/shared-access";
+import { currentWorkspaceAccount, workspaceInventoryOwner } from "@/lib/workspace-account";
 
-// Check a valid private-link cookie first. The shared flow does not require
-// running Auth.js or its Prisma session adapter on every 10-second inventory
-// poll, substantially reducing CPU use on Cloudflare Workers Free.
+/** Application identity and the preauthorized inventory integration are separate. */
 export async function currentUserWithAccess() {
-  if (await hasSharedAccess()) {
-    const email = sharedOwnerEmail();
-    if (email) {
-      const user = await readSharedOwner(email);
-      if (user) return { user, shared: true };
-    }
-  }
-  if (authReady) {
-    const session = await auth();
-    if (session?.user?.email) {
-      const user = await db().user.findUnique({
-        where: { email: session.user.email }
-      });
-      if (user) return { user, shared: false };
-    }
-  }
-  return null;
+  const account = await currentWorkspaceAccount();
+  if (!account) return null;
+  const user = await workspaceInventoryOwner();
+  return user ? { user, shared: false, account } : null;
 }
-
 export async function currentUser() {
-  const access = await currentUserWithAccess();
-  return access?.user ?? null;
+  return (await currentUserWithAccess())?.user ?? null;
 }
-
 export async function currentAdmin() {
-  // Never elevate a private-link holder to admin: only a genuine Google
-  // OAuth database session qualifies for configuration writes.
-  if (!authReady) return null;
-  const session = await auth();
-  if (!session?.user?.email || !isAdmin(session.user.email)) return null;
-  return db().user.findUnique({ where: { email: session.user.email } });
+  const account = await currentWorkspaceAccount();
+  if (account?.role !== "admin") return null;
+  const user=await workspaceInventoryOwner();
+  return user ? {...user,email:account.email} : null;
 }
