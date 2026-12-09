@@ -59,7 +59,7 @@ export async function currentWorkspaceAccount():Promise<WorkspaceAccount|null> {
   if(!validToken(token)) return null;
   const sql=accountSql();
   const [row]=await sql`SELECT u.id,u.email,u.name,u.role FROM atelier_sessions s
-    JOIN atelier_users u ON u.id=s.user_id WHERE s.digest=${await digest(token)} AND s.expires_at>now()`;
+    JOIN atelier_users u ON u.id=s.user_id WHERE s.digest=${await digest(token)} AND s.expires_at>now() AND u.disabled_at IS NULL AND s.epoch=u.session_epoch`;
   return row as WorkspaceAccount | undefined || null;
 }
 export async function workspaceInventoryOwner() {

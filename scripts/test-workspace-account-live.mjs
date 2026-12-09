@@ -25,3 +25,8 @@ await test("/api/customer-offer/view",410,{method:"POST",body:{token:"synthetic-
 await test("/api/broker/v2/catalog",401);
 await test("/api/workspace-account",403,{method:"POST",body:{mode:"logout"},origin:"https://example.invalid"});
 if(process.env.PROBE_PASSWORD==="1")await test("/api/workspace-account",401,{method:"POST",body:{mode:"login",email:`qa.${crypto.randomUUID()}@example.com`,password:"a",remember:false}});
+await test("/api/admin/accounts",403);
+await test("/api/admin/accounts",403,{method:"POST",body:{action:"create",name:"Not authorized",email:"unused@example.test",role:"admin"}});
+const admin=await test("/admin",307);
+assert.match(admin.headers.get("location")||"",/\/login\?next=admin$/);
+await test("/api/workspace-account",400,{method:"POST",body:{mode:"password",token:crypto.randomUUID().replaceAll("-","")+"abcdefghijk",password:"a"}});

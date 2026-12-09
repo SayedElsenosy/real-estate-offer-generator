@@ -18,6 +18,7 @@ jobs:
       - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - run: npx prisma generate
       - run: npm run typecheck
+      - run: npm run test:accounts
       - run: node scripts/test-broker-workers.cjs
       - run: node --experimental-strip-types scripts/test-broker-oidc.mjs
       - run: node --experimental-strip-types scripts/test-broker-admin-code.mjs

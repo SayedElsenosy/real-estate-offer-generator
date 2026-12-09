@@ -7,6 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:accounts": "node scripts/test-admin-accounts-integration.mjs",
     "test:cairo": "node scripts/test-cairo-regression.cjs",
     "dev:cloudflare": "vinext dev",
     "build:cloudflare": "node scripts/test-broker-catalog.cjs && node --experimental-strip-types scripts/test-inventory-headers.mjs && node scripts/test-usage-study.mjs && node --experimental-strip-types scripts/test-unit-plan-eligibility.mjs && node --experimental-strip-types scripts/test-budget-search.mjs && node --experimental-strip-types scripts/test-persistent-workspace.mjs && node scripts/test-admin-control-panel.mjs && node --experimental-strip-types scripts/test-offer-engagement.mjs && node --experimental-strip-types scripts/test-marketing-content.mjs && node --experimental-strip-types scripts/test-smart-notifications.mjs && node --experimental-strip-types scripts/test-alternative-units.mjs && node --experimental-strip-types scripts/test-comparison.mjs && node --experimental-strip-types scripts/test-negotiation.mjs && node --experimental-strip-types scripts/test-rafiq-sales-actions.mjs && node --experimental-strip-types scripts/test-aqmar-site-map.mjs && node --experimental-strip-types scripts/test-unit-type.mjs && node --experimental-strip-types scripts/test-unit-details.mjs && node --experimental-strip-types scripts/test-vida-site-interactive.mjs && node --experimental-strip-types scripts/test-vida-brochures.mjs && node --experimental-strip-types scripts/test-vida-finance.mjs && node --experimental-strip-types scripts/test-cairo-premium-rtl-layout.mjs && node --experimental-strip-types scripts/test-cairo-premium-design.mjs && node --experimental-strip-types scripts/test-cairo-food-filters.mjs && node --experimental-strip-types scripts/test-xlsx-values.mjs && node scripts/test-inventory-freshness.mjs && prisma generate && vinext build",
@@ -38,6 +39,7 @@
     "jose": "6.1.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@tailwindcss/postcss": "4.1.18",
     "@types/node": "24.0.0",
     "@types/react": "^19.3.0",

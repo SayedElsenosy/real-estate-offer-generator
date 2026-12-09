@@ -7,6 +7,7 @@ import {FloatingAssistant} from "@/components/FloatingAssistant";
 import {UsageAnalytics} from "@/components/UsageAnalytics";
 import {InventoryNotifications} from "@/components/InventoryNotifications";
 import {MarketingAdmin} from "@/components/MarketingAdmin";
+import { AdminAccounts } from "@/components/AdminAccounts";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 
 
@@ -42,13 +43,13 @@ function extractPaths(source: string): { viewBox: string; shapes: Shape[] } {
   if (!paths.length) throw Error("SVG has no supported shapes with unit IDs. Each path/polygon/rect needs id=UnitCode.");
   return { viewBox, shapes: paths };
 }
-export default function AdminPanel({ email, projects, logout }: { email: string; projects: Project[];logout?:ReactNode }) {
+export default function AdminPanel({ email, projects, logout, canManageAccounts }: { email: string; projects: Project[];logout?:ReactNode;canManageAccounts:boolean }) {
   const { tr,language } = useLanguage();
   const ar=language==="ar";
   const [section,setSection]=useState<AdminSection>("overview");
   const [notificationUnread,setNotificationUnread]=useState(0);
   const [visited,setVisited]=useState<AdminSection[]>(["overview"]);
-  useEffect(()=>{const sync=()=>{const s=location.hash.slice(1) as AdminSection;if(adminSections.some(x=>x.id===s)){setSection(s);setVisited(v=>v.includes(s)?v:[...v,s]);}else{setSection("overview");setVisited(v=>v.includes("overview")?v:[...v,"overview"]);}};sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
+  useEffect(()=>{const sync=()=>{const s=location.hash.slice(1) as AdminSection;if(adminSections.some(x=>x.id===s&&(s!=="accounts"||canManageAccounts))){setSection(s);setVisited(v=>v.includes(s)?v:[...v,s]);}else{setSection("overview");setVisited(v=>v.includes("overview")?v:[...v,"overview"]);}};sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[canManageAccounts]);
   const [items, setItems] = useState(projects);
   const [id, setId] = useState(items.find(p=>p.id==="cairo-plaza")?.id || items[0]?.id || "");
   const [plan, setPlan] = useState(blankPlan);
@@ -149,7 +150,8 @@ export default function AdminPanel({ email, projects, logout }: { email: string;
       setNotice(tr("Interactive floor map saved. Reload this page to see the new floor configuration."));setFloor(blankFloor);
     }catch(e){setNotice(e instanceof Error?tr(e.message):tr("SVG save failed"))}finally{setBusy(false)}
   }
-  return <AdminFrame email={email} section={section} onSection={go} busy={busy} logout={logout} notificationUnread={notificationUnread}>
+  return <AdminFrame email={email} section={section} onSection={go} busy={busy} logout={logout} notificationUnread={notificationUnread} canManageAccounts={canManageAccounts}>
+    {section==="accounts"&&canManageAccounts&&<AdminAccounts/>}
     <FloatingAssistant activeProject={id} projectNames={items} admin/>
     <div hidden={section!=="notifications"}><InventoryNotifications projects={items} embedded onUnreadChange={setNotificationUnread}/></div>
     {visited.includes("overview")&&<div hidden={section!=="overview"}><AdminOverview projects={items} onSection={go} onProject={openProject}/></div>}

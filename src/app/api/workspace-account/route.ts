@@ -12,6 +12,7 @@ const input=z.discriminatedUnion("mode",[
   z.object({mode:z.literal("login"),email,password,remember:z.boolean()}).strict(),
   z.object({mode:z.literal("register"),email,name,password}).strict(),
   z.object({mode:z.literal("claim"),token:z.string().length(43),name,password}).strict(),
+  z.object({mode:z.literal("password"),token:z.string().length(43),password}).strict(),
   z.object({mode:z.literal("logout")}).strict()
 ]);
 const cookie={httpOnly:true,secure:true,sameSite:"lax" as const,path:"/"};
@@ -39,13 +40,13 @@ export async function POST(req:NextRequest) {
     }
     const ip=req.headers.get("cf-connecting-ip")||"local";
     if(!await belowLimit("ip",ip,body.mode==="login"?40:30))return fail("slow",429);
-    let id:string; let remember=false;
+    let id:string; let epoch=0; let remember=false;
     if(body.mode==="login"){
       if(!await belowLimit("login-email",body.email+"|"+ip,8))return fail("slow",429);
       if(!await belowLimit("login-account",body.email,25))return fail("slow",429);
-      const [row]=await sql`SELECT id,password_hash FROM atelier_users WHERE email=${body.email}`;
+      const [row]=await sql`SELECT id,password_hash,session_epoch FROM atelier_users WHERE email=${body.email} AND disabled_at IS NULL AND password_hash<>'!'`;
       if(!await passwordMatches(body.password,row?.password_hash))return fail("credentials",401);
-      id=row.id; remember=body.remember;
+      id=row.id; epoch=row.session_epoch; remember=body.remember;
     }else if(body.mode==="register"){
       if(!await belowLimit("register-ip",ip,12))return fail("slow",429);
       if(isAdmin(body.email))return fail("register",409);
@@ -55,6 +56,24 @@ export async function POST(req:NextRequest) {
         ON CONFLICT (email) DO NOTHING RETURNING id`;
       if(!row)return fail("register",409);
       id=row.id;
+    }else if(body.mode==="password"){
+      if(!validToken(body.token))return fail("invite",400);
+      const tokenHash=await digest(body.token);
+      const [exists]=await sql`SELECT 1 FROM atelier_password_links WHERE digest=${tokenHash} AND used_at IS NULL AND expires_at>now()`;
+      if(!exists)return fail("invite",400);
+      const [row]=await sql`WITH target AS (
+        SELECT u.id,u.session_epoch FROM atelier_users u JOIN atelier_password_links p ON p.user_id=u.id
+        WHERE p.digest=${tokenHash} AND p.used_at IS NULL AND p.expires_at>now() AND p.epoch=u.session_epoch
+          AND u.disabled_at IS NULL FOR UPDATE OF u
+      ), used AS (
+        UPDATE atelier_password_links p SET used_at=now() FROM target t
+        WHERE p.user_id=t.id AND p.digest=${tokenHash} AND p.used_at IS NULL AND p.expires_at>now()
+          AND p.epoch=t.session_epoch RETURNING p.user_id
+      )
+      UPDATE atelier_users u SET password_hash=${await passwordHash(body.password)},session_epoch=u.session_epoch+1
+      FROM used WHERE u.id=used.user_id RETURNING u.id,u.session_epoch`;
+      if(!row)return fail("invite",400);
+      id=row.id;epoch=row.session_epoch;
     }else{
       if(!validToken(body.token))return fail("invite",400);
       const tokenHash=await digest(body.token);
@@ -72,10 +91,16 @@ export async function POST(req:NextRequest) {
     }
     const token=randomToken(), expires=remember?LONG_SESSION:SHORT_SESSION;
     const key=await digest(token);
-    await sql.transaction([
+    const result=await sql.transaction([
       ...(validToken(previous)?[sql`DELETE FROM atelier_sessions WHERE digest=${await digest(previous)}`]:[]),
-      sql`INSERT INTO atelier_sessions(digest,user_id,expires_at) VALUES(${key},${id},now()+${expires}::int*interval '1 second')`
+      sql`WITH signed AS (
+        UPDATE atelier_users SET last_login_at=now() WHERE id=${id} AND disabled_at IS NULL AND session_epoch=${epoch}
+        RETURNING id,session_epoch
+      )
+      INSERT INTO atelier_sessions(digest,user_id,expires_at,epoch)
+      SELECT ${key},id,now()+${expires}::int*interval '1 second',session_epoch FROM signed RETURNING user_id`
     ]);
+    if(!result.at(-1)?.length)return fail("credentials",401);
     const response=NextResponse.json({ok:true},{headers});
     response.cookies.set(SESSION,token,{...cookie,...(remember?{maxAge:expires}:{})});
     return response;
