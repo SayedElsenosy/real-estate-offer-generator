@@ -6,6 +6,7 @@ import {inventoryMapState} from "@/lib/inventory-map-state";
 import {useLanguage} from "@/components/LanguageProvider";
 import {UnitSourceDetails} from "@/components/UnitSourceDetails";
 import {VidaSitePicker} from "@/components/VidaSitePicker";
+import {VidaSite3D} from "@/components/VidaSite3D";
 
 type Unit={code:string;floor:string;area:string;price:string;status:string;type?:string};
 type Location={phase:1|2;building:number;wing:string;floor:string;
@@ -24,6 +25,7 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
  const {language}=useLanguage();
  const t=(en:string,ar:string)=>language==="ar"?ar:en;
  const [phase,setPhase]=useState<1|2>(1);
+ const [view,setView]=useState<"map"|"3d">("map");
  const [building,setBuilding]=useState(1);
  const [floor,setFloor]=useState("");
  const [selected,setSelected]=useState<Unit|null>(null);
@@ -74,7 +76,11 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
  return <section className="stack" aria-label={t("Vida interactive full-site masterplan","المخطط التفاعلي الكامل لمشروع فيدا")}>
    <section className="panel">
      <div className="eyebrow">VIDA / ORIGINAL FULL MASTERPLAN</div>
-     <h2>{t("Choose a building directly on the masterplan","اختار المبنى من صورة الماستر بلان")}</h2>
+     <h2>{t("Explore the buildings","استكشف مباني فيدا")}</h2>
+     <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"10px 0"}}>
+       <button type="button" className={"btn "+(view==="map"?"gold":"soft")} aria-pressed={view==="map"} onClick={()=>setView("map")}>{t("Original 2D map","الخريطة الأصلية")}</button>
+       <button type="button" className={"btn "+(view==="3d"?"gold":"soft")} aria-pressed={view==="3d"} onClick={()=>setView("3d")}>{t("Interactive 3D pilot","تجربة المباني 3D")}</button>
+     </div>
      <p className="muted">{t(
        "Tap any numbered building, then choose its floor and unit from the connected live inventory.",
        "اضغط على أي مبنى مرقم في الصورة، وبعدها اختار الدور والوحدة من المخزون المباشر."
@@ -87,10 +93,12 @@ export function VidaInteractiveMap({units}:{units:Unit[]}){
        </button>)}
      </div>
      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,330px),1fr))",gap:17,alignItems:"start"}}>
-       <VidaSitePicker
+       {view==="3d"?<VidaSite3D language={language} building={building} floors={floors} floor={floor}
+         onBuilding={chooseBuilding} onFloor={name=>{setFloor(name);setSelected(null);}} onMap={()=>setView("map")}/>
+       :<VidaSitePicker
          selectedBuilding={building} selectedPhase={phase}
          onSelectBuilding={chooseBuilding} language={language}
-         availableByBuilding={countByBuilding}/>
+         availableByBuilding={countByBuilding}/>}
        <div style={{minWidth:0}}>
          <h3>{t("Building","المبنى")} {building}</h3>
          <p className="muted">{t("Phase","المرحلة")} {buildingPhase} · {buildingUnits.length} {t("units","وحدة")}</p>
