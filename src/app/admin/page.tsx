@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { currentWorkspaceAccount } from "@/lib/workspace-account";
-import { AccountAdminOverview, AccountLogout } from "@/components/AccountAdminOverview";
+import { AccountLogout } from "@/components/AccountAdminOverview";
 import { sharedOwnerEmail } from "@/lib/shared-access";
 import { db } from "@/lib/db";
 import AdminPanel from "@/components/AdminPanel";
@@ -17,5 +17,5 @@ export default async function AdminPage() {
     ? {...project, floorPlans: project.floorPlans.map(f => hasAuthoritativeCairoDwgSource(f) ? f
         : {...f, shapes: [], markers: [], backgroundData: null, reviewStatus: "DRAFT"})}
     : project);
-  return <><AccountAdminOverview/><AdminPanel email={account.email} canManageAccounts={account.email===sharedOwnerEmail()} projects={JSON.parse(JSON.stringify(safeProjects))} logout={<AccountLogout/>}/></>;
+  return <AdminPanel email={account.email} canManageAccounts={account.email===sharedOwnerEmail()} projects={JSON.parse(JSON.stringify(safeProjects))} logout={<AccountLogout/>}/>;
 }

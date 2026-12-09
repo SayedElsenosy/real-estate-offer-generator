@@ -112,4 +112,40 @@ const history=(await users("?id="+user.id)).history.map(e=>e.action);
 for(const event of ["create","edit","disable","enable","password","sessions"])assert(history.includes(event));
 assert.equal((await panel.POST(req("/api/admin/accounts",{body:{action:"sessions",id:user.id},requestOrigin:"https://untrusted.example.test"}))).status,403);
 console.log("PASS: owner-only accounts, one-time setup and reset, protected owner, role changes, fixed remember expiry, revoke, suspend/reactivate, activity and audit");
+
+const report=await load("src/lib/account-report.ts",{"@/lib/workspace-account":lib});
+const ownerRoute=await load("src/app/api/admin/account-overview/route.ts",{
+ "@/lib/workspace-account":lib,"@/lib/shared-access":{sharedOwnerEmail:()=>ownerEmail},"@/lib/account-report":report
+});
+const receiptLib=await load("src/lib/pdf-activity-receipt.ts",{jose:await import("jose")});
+const activity=await load("src/app/api/workspace-activity/route.ts",{
+ "@/lib/workspace-account":lib,"@/lib/pdf-activity-receipt":receiptLib,zod:{z}
+});
+const [member]=await sql`SELECT id FROM atelier_users WHERE email='sales@example.test'`;
+const [realOwner]=await sql`SELECT id FROM atelier_users WHERE email=${ownerEmail}`;
+const [other]=await sql`INSERT INTO atelier_users(email,name,password_hash)
+ VALUES('inactive@example.test','Inactive member','!') RETURNING id`;
+await Promise.all([lib.markAccountActivity(member.id,"visited"),lib.markAccountActivity(member.id,"visited"),
+ lib.markAccountActivity(realOwner.id,"visited"),lib.markAccountActivity(realOwner.id,"made_offer")]);
+await sql`INSERT INTO atelier_account_daily(user_id,day,visited,made_offer)
+ VALUES(${member.id},(now() AT TIME ZONE 'Africa/Cairo')::date-1,true,false),
+ (${other.id},(now() AT TIME ZONE 'Africa/Cairo')::date-8,true,true)`;
+const fresh=await post({mode:"login",email:"sales@example.test",password:"y",remember:true});
+assert.equal(fresh.status,200);activeCookie=tok(fresh);
+assert.equal((await ownerRoute.GET(req("/api/admin/account-overview?days=7"))).status,403);
+const valid=await receiptLib.pdfActivityReceipt(member.id), wrong=await receiptLib.pdfActivityReceipt(realOwner.id);
+const ack=receipt=>activity.POST(req("/api/workspace-activity",{body:{receipt}}));
+assert.equal((await ack(wrong)).status,400);
+assert.equal((await ack(valid)).status,204);
+assert.equal((await ack(valid)).status,204);
+activeCookie=ownerSession;
+const weekly=await (await ownerRoute.GET(req("/api/admin/account-overview?days=7"))).json();
+assert.deepEqual([weekly.registered,weekly.active,weekly.returning,weekly.generators],[2,1,1,1]);
+assert.equal(weekly.rows.find(x=>x.id===member.id).offer_days,1);
+assert.equal(weekly.rows.find(x=>x.id===member.id).visit_days,2);
+assert.equal(weekly.rows.find(x=>x.id===other.id).visit_days,0);
+assert.equal((await report.readAccountReport(1,1,false)).returning,0);
+assert.equal((await report.readAccountReport(30,1,false)).active,2);
+assert.equal((await report.readAccountReport(30,1,false)).rows,null);
+console.log("PASS: signed PDF receipt, per-account daily dedupe, date windows, administrator exclusion and protected account detail");
 await db.close();

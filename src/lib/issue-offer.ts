@@ -1,5 +1,6 @@
 import {getBrochureOfferArtwork} from "@/lib/brochure-offer-assets";
 import {catalogSchedule,catalogSnapshot} from "@/lib/broker-catalog";
+import {pdfActivityReceipt} from "@/lib/pdf-activity-receipt";
 import {markAccountActivity} from "@/lib/workspace-account";
 import {recordStudy} from "@/lib/usage-study";
 import {recordOffer} from "@/lib/activity-store";
@@ -118,7 +119,8 @@ export async function issueOffer(req:Request,broker?:{userId:string;day:string;h
     if (req.headers.get("accept")?.includes("application/json")) {
       if(!broker)await recordOffer(projectId,unit,plans);
       await recordStudy(req,"pdf_prepared",access,undefined,Boolean(broker),projectId);
-      return NextResponse.json({ offer: common, language, ...(catalog?{broker:catalog}:{}) }, {
+      const activityReceipt=access?.account?await pdfActivityReceipt(access.account.id):null;
+      return NextResponse.json({ offer: common, language, ...(catalog?{broker:catalog}:{}), ...(activityReceipt?{activityReceipt}:{}) }, {
         headers: { "Cache-Control": "private, no-store", ...(validatedHash?{"x-offer-snapshot-sha256":validatedHash}:{}) }
       });
     }

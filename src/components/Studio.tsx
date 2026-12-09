@@ -1,5 +1,5 @@
 "use client";
-import {studyBrowser,studyEvent} from "@/lib/usage-study-client";
+
 import { useEffect, useMemo, useState } from "react";
 import type { useLiveInventory } from "@/hooks/useLiveInventory";
 import Link from "next/link";
@@ -126,13 +126,13 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
     setGenerating(true); setOfferError("");
     try {
       const response = await fetch("/api/offers", { method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json", "x-atelier-study-browser":studyBrowser() },
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ projectId, unitCode: unit.code, unitFloor: unit.floor, planIds: selectedPlanIds,language:offerLanguage }) });
       if (!response.ok) {
           const message = await response.json().catch(() => null);
           throw new Error(message?.error || "The server could not prepare the offer. Please try again.");
       }
-        const { offer } = await response.json();
+        const { offer, activityReceipt } = await response.json();
         const bytes = offerLanguage === "ar"
           ? await (await import("@/lib/arabic-pdf")).createArabicOfferPdf(offer)
           : await (await import("@/lib/workers-pdf")).createPropertyOfferPdf(offer);
@@ -140,9 +140,11 @@ export default function Studio({ projects, email, initialProjectId, onProjectCha
       const element = document.createElement("a");
       element.href = objectURL;
       element.download = (offerLanguage==="ar"?"Arabic-Offer-":"Property-Offer-") + unit.code.replace(/[^a-z0-9_-]/gi, "_") + ".pdf";
-      studyEvent("pdf_generated",projectId);
+      if(typeof activityReceipt==="string"){
+        void fetch("/api/workspace-activity",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({receipt:activityReceipt}),keepalive:true}).catch(()=>{});
+      }
       element.click();
-      studyEvent("pdf_download",projectId);
       setTimeout(() => URL.revokeObjectURL(objectURL), 3000);
     } catch (err) {
       setOfferError(err instanceof Error ? tr(err.message) : tr("Could not generate proposal"));

@@ -66,13 +66,14 @@ export async function workspaceInventoryOwner() {
   const email=sharedOwnerEmail();
   return email ? readSharedOwner(email) : null;
 }
-export async function markAccountActivity(id:string, event:"visited"|"made_offer") {
+export async function markAccountActivity(id:string, event:"visited"|"made_offer", occurredAt?:string) {
   try {
     const sql=accountSql();
     await sql`INSERT INTO atelier_account_daily(user_id,day,visited,made_offer)
-      VALUES(${id}, (now() AT TIME ZONE 'Africa/Cairo')::date,${event==="visited"},${event==="made_offer"})
+      VALUES(${id}, (coalesce(${occurredAt??null}::timestamptz,now()) AT TIME ZONE 'Africa/Cairo')::date,${event==="visited"},${event==="made_offer"})
       ON CONFLICT (user_id,day) DO UPDATE SET visited=atelier_account_daily.visited OR excluded.visited,
       made_offer=atelier_account_daily.made_offer OR excluded.made_offer
       WHERE (excluded.visited AND NOT atelier_account_daily.visited) OR (excluded.made_offer AND NOT atelier_account_daily.made_offer)`;
-  } catch { /* usage must never break the sales workflow */ }
+    return true;
+  } catch { return false; /* usage must never break the sales workflow */ }
 }
