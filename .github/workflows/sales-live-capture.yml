@@ -1,0 +1,21 @@
+name: Encrypted narration transfer
+on:
+  pull_request:
+    branches: [cloudflare-workers-migration]
+    paths: ['.github/workflows/sales-live-capture.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Download encrypted narration
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 50 'https://atelier-audio-transfer-temp.sayedelsenosy65.workers.dev/capture-encrypted' -o /tmp/narration.enc
+          test $(wc -c </tmp/narration.enc) -gt 10000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-narration
+          path: /tmp/narration.enc
+          retention-days: 1
