@@ -28,16 +28,16 @@ export function VidaSitePicker({selectedBuilding,selectedPhase,onSelectBuilding,
          <polygon role="button" tabIndex={0} aria-label={name+(disabled?(ar?"، خارج نطاق البروشورات":" — brochure not provided"):"")}
            aria-pressed={selected}
            points={vidaHotspotPoints(s)}
-           fill={selected?"#f1a521":other?"#94a3b8":disabled?"#64748b":"#24a56d"}
+           fill={selected?"#f1a521":other?"#94a3b8":disabled||!count?"#64748b":"#24a56d"}
            fillOpacity={selected ? 0.30 : other ? 0.05 : disabled ? 0.09 : 0.055}
-           stroke={selected?"#ca7517":other?"#7f8b98":disabled?"#8d929a":"#116b51"}
+           stroke={selected?"#ca7517":other?"#7f8b98":disabled||!count?"#8d929a":"#116b51"}
            strokeOpacity={selected ? 1 : other ? 0.24 : disabled ? 0.32 : 0.48}
            strokeWidth={selected?4:other?1.2:1.7}
            strokeDasharray={disabled?"5 5":undefined}
            style={{cursor:"pointer",outline:"none"}}
            onClick={()=>onSelectBuilding(s.id)}
            onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelectBuilding(s.id);}}}>
-           <title>{name} · {count} {ar?"وحدة في المخزون":"inventory units"}</title>
+           <title>{name} · {count} {ar?"وحدة متاحة":"available units"}</title>
          </polygon>
          {selected&&<>
            <ellipse cx={s.cx} cy={s.cy} rx={s.rx+7} ry={s.ry+7}
